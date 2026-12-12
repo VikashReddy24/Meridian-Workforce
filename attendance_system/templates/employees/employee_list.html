@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Employees — Meridian Workforce{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active text-dark fw-medium">Employees</li>{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-1">Employee Directory</h1>
+    <p class="text-secondary small mb-0">Search, filter, and manage employee profiles and employment statuses.</p>
+  </div>
+  {% if user.is_admin_role %}
+  <a href="{% url 'employee-add' %}" class="btn btn-primary btn-sm">Add Employee</a>
+  {% endif %}
+</div>
+
+<div class="surface-panel p-3 mb-4">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold">Search</label>
+      <input type="text" name="q" value="{{ search }}" class="form-control form-control-sm" placeholder="ID, name, email, designation..." />
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Department</label>
+      <select name="department" class="form-select form-select-sm">
+        <option value="">All Departments</option>
+        {% for d in departments %}
+        <option value="{{ d.pk }}" {% if selected_dept == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Status</label>
+      <select name="status" class="form-select form-select-sm">
+        <option value="">All Statuses</option>
+        {% for val, label in status_choices %}
+        <option value="{{ val }}" {% if selected_status == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Sort By</label>
+      <select name="sort" class="form-select form-select-sm">
+        <option value="employee_id" {% if selected_sort == 'employee_id' %}selected{% endif %}>ID (Asc)</option>
+        <option value="-employee_id" {% if selected_sort == '-employee_id' %}selected{% endif %}>ID (Desc)</option>
+        <option value="name" {% if selected_sort == 'name' %}selected{% endif %}>Name (A-Z)</option>
+        <option value="-joining" {% if selected_sort == '-joining' %}selected{% endif %}>Newest Joined</option>
+      </select>
+    </div>
+    <div class="col-md-1 d-grid">
+      <button type="submit" class="btn btn-outline-primary btn-sm">Filter</button>
+    </div>
+  </form>
+</div>
+
+<div class="surface-panel overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-enterprise mb-0">
+      <thead>
+        <tr>
+          <th>Employee ID</th>
+          <th>Name</th>
+          <th>Department</th>
+          <th>Designation</th>
+          <th>Role</th>
+          <th>Joined</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for emp in page_obj %}
+        <tr>
+          <td class="tabular-nums fw-semibold">{{ emp.employee_id }}</td>
+          <td>
+            <a href="{% url 'employee-profile' emp.pk %}" class="text-decoration-none fw-semibold text-dark">{{ emp.full_name }}</a>
+            <div class="small text-secondary">{{ emp.email }}</div>
+          </td>
+          <td>{{ emp.department.name }}</td>
+          <td>{{ emp.designation }}</td>
+          <td class="small">{{ emp.get_assigned_role_display }}</td>
+          <td class="tabular-nums small">{{ emp.date_of_joining }}</td>
+          <td><span class="status-text">{{ emp.get_employment_status_display }}</span></td>
+          <td class="text-end">
+            <a href="{% url 'employee-profile' emp.pk %}" class="btn btn-sm btn-light border">View</a>
+            <a href="{% url 'employee-edit' emp.pk %}" class="btn btn-sm btn-outline-primary">Edit</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="text-center text-secondary py-5">No employees match the selected filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+  <div class="px-4 py-3 border-top d-flex justify-content-between align-items-center small">
+    <span class="text-secondary">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    <div class="btn-group btn-group-sm">
+      {% if page_obj.has_previous %}
+      <a class="btn btn-outline-secondary" href="?page={{ page_obj.previous_page_number }}&q={{ search }}&department={{ selected_dept }}&status={{ selected_status }}&sort={{ selected_sort }}">Previous</a>
+      {% endif %}
+      {% if page_obj.has_next %}
+      <a class="btn btn-outline-secondary" href="?page={{ page_obj.next_page_number }}&q={{ search }}&department={{ selected_dept }}&status={{ selected_status }}&sort={{ selected_sort }}">Next</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

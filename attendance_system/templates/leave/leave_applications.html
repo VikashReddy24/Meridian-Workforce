@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Leave Applications — Meridian Workforce{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active text-dark fw-medium">Leave Applications</li>{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-1">Leave Applications & Balances</h1>
+    <p class="text-secondary small mb-0">Submit leave requests with automatic holiday exclusion and overlap prevention.</p>
+  </div>
+  {% if user.is_management %}
+  <a href="{% url 'leave-approvals' %}" class="btn btn-outline-primary btn-sm">Review Team Approvals</a>
+  {% endif %}
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="surface-panel p-4 mb-4">
+      <h2 class="h6 fw-bold mb-3">Apply for Leave</h2>
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-danger small">{{ form.non_field_errors }}</div>{% endif %}
+        {% for field in form %}
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">{{ field.label }}</label>
+          {{ field }}
+          {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors|striptags }}</div>{% endif %}
+        </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary btn-sm w-100">Submit Leave Application</button>
+      </form>
+    </div>
+
+    <div class="surface-panel overflow-hidden">
+      <div class="px-4 py-3 border-bottom"><h2 class="h6 fw-bold mb-0">My Leave Balances</h2></div>
+      <div class="table-responsive">
+        <table class="table table-enterprise mb-0">
+          <thead><tr><th>Type</th><th class="text-end">Total</th><th class="text-end">Used</th><th class="text-end">Available</th></tr></thead>
+          <tbody>
+            {% for b in balances %}
+            <tr>
+              <td class="fw-medium">{{ b.leave_type.name }}</td>
+              <td class="text-end tabular-nums">{{ b.total_allocated }}</td>
+              <td class="text-end tabular-nums">{{ b.used_days }}</td>
+              <td class="text-end tabular-nums fw-bold">{{ b.remaining_days }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="text-center text-secondary py-3">No leave balances available.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="surface-panel overflow-hidden">
+      <div class="px-4 py-3 border-bottom"><h2 class="h6 fw-bold mb-0">My Leave History</h2></div>
+      <div class="table-responsive">
+        <table class="table table-enterprise mb-0">
+          <thead><tr><th>Leave Type</th><th>Dates</th><th class="text-end">Days</th><th>Status</th><th>Remarks</th><th class="text-end">Action</th></tr></thead>
+          <tbody>
+            {% for req in my_requests %}
+            <tr>
+              <td class="fw-semibold">{{ req.leave_type.name }}</td>
+              <td class="tabular-nums small">{{ req.start_date }} to {{ req.end_date }}</td>
+              <td class="text-end tabular-nums">{{ req.total_days }}</td>
+              <td>{{ req.get_status_display }}</td>
+              <td class="small text-secondary">{{ req.approval_remarks|default:"-" }}</td>
+              <td class="text-end">
+                {% if req.status == 'PENDING' %}
+                <form method="post" action="{% url 'leave-cancel' req.pk %}" data-confirm-message="Cancel this pending leave request?">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+                </form>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="text-center text-secondary py-5">You have not submitted any leave applications yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

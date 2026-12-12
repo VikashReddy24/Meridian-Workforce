@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Shift Assignments — Meridian Workforce{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'shift-list' %}" class="text-decoration-none text-secondary">Shifts</a></li>
+<li class="breadcrumb-item active text-dark fw-medium">Assignments</li>
+{% endblock %}
+{% block content %}
+<div class="mb-4">
+  <h1 class="h4 fw-bold mb-1">Employee Shift Assignments</h1>
+  <p class="text-secondary small mb-0">Assign shifts with non-overlapping effective date windows.</p>
+</div>
+
+<div class="row g-4">
+  {% if user.is_management %}
+  <div class="col-lg-4">
+    <div class="surface-panel p-4">
+      <h2 class="h6 fw-bold mb-3">Assign Shift</h2>
+      <form method="post">
+        {% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-danger small">{{ form.non_field_errors }}</div>{% endif %}
+        {% for field in form %}
+        <div class="mb-3">
+          {% if field.name == 'is_active' %}
+          <div class="form-check">{{ field }} <label class="form-check-label small fw-semibold">{{ field.label }}</label></div>
+          {% else %}
+          <label class="form-label small fw-semibold">{{ field.label }}</label>
+          {{ field }}
+          {% endif %}
+          {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors|striptags }}</div>{% endif %}
+        </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary btn-sm">Assign Shift</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="{% if user.is_management %}col-lg-8{% else %}col-12{% endif %}">
+    <div class="surface-panel overflow-hidden">
+      <div class="table-responsive">
+        <table class="table table-enterprise mb-0">
+          <thead><tr><th>Employee</th><th>Shift</th><th>Start Date</th><th>End Date</th><th>Status</th>{% if user.is_management %}<th class="text-end">Action</th>{% endif %}</tr></thead>
+          <tbody>
+            {% for a in assignments %}
+            <tr>
+              <td><span class="tabular-nums fw-semibold">{{ a.employee.employee_id }}</span> · {{ a.employee.full_name }}</td>
+              <td>{{ a.shift.name }}</td>
+              <td class="tabular-nums">{{ a.start_date }}</td>
+              <td class="tabular-nums">{{ a.end_date|default:"Ongoing" }}</td>
+              <td>{% if a.is_active %}Active{% else %}Inactive{% endif %}</td>
+              {% if user.is_management %}
+              <td class="text-end">
+                {% if a.is_active %}
+                <form method="post" action="{% url 'shift-assignment-deactivate' a.pk %}" data-confirm-message="Deactivate this shift assignment?">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-danger">Deactivate</button>
+                </form>
+                {% endif %}
+              </td>
+              {% endif %}
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="text-center text-secondary py-4">No shift assignments found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

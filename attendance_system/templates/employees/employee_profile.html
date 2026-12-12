@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}{{ employee.full_name }} — Employee Profile{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'employee-list' %}" class="text-decoration-none text-secondary">Employees</a></li>
+<li class="breadcrumb-item active text-dark fw-medium">{{ employee.employee_id }}</li>
+{% endblock %}
+{% block content %}
+<div class="surface-panel p-4 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+    <div class="d-flex align-items-center gap-3">
+      {% if employee.profile_photo %}
+      <img src="{{ employee.profile_photo.url }}" alt="{{ employee.full_name }}" class="rounded-circle object-fit-cover border" width="72" height="72" />
+      {% else %}
+      <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold fs-4" style="width:72px;height:72px;">
+        {{ employee.first_name|first }}{{ employee.last_name|first }}
+      </div>
+      {% endif %}
+      <div>
+        <h1 class="h4 fw-bold mb-1">{{ employee.full_name }}</h1>
+        <div class="small text-secondary">
+          <span class="tabular-nums fw-semibold text-dark">{{ employee.employee_id }}</span>
+          · {{ employee.designation }}
+          · {{ employee.department.name }}
+          · {{ employee.get_employment_status_display }}
+        </div>
+        <div class="small text-secondary mt-1">{{ employee.email }} · {{ employee.phone_number|default:"No phone" }}</div>
+      </div>
+    </div>
+    {% if user.is_management %}
+    <div class="d-flex gap-2">
+      <a href="{% url 'employee-edit' employee.pk %}" class="btn btn-outline-primary btn-sm">Edit Profile</a>
+      {% if employee.employment_status != 'INACTIVE' %}
+      <form method="post" action="{% url 'employee-deactivate' employee.pk %}" data-confirm-message="Deactivate {{ employee.full_name }}? Historical attendance and leave records will be preserved.">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-outline-danger btn-sm">Deactivate</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="surface-panel p-4 mb-4">
+      <h2 class="h6 fw-bold mb-3">Employment Details</h2>
+      <dl class="row small mb-0">
+        <dt class="col-5 text-secondary">Role</dt><dd class="col-7">{{ employee.get_assigned_role_display }}</dd>
+        <dt class="col-5 text-secondary">Date of Joining</dt><dd class="col-7 tabular-nums">{{ employee.date_of_joining }}</dd>
+        <dt class="col-5 text-secondary">Active Shift</dt><dd class="col-7">{% if effective_shift %}{{ effective_shift }}{% else %}Unassigned{% endif %}</dd>
+        <dt class="col-5 text-secondary">Emergency Contact</dt><dd class="col-7">{{ employee.emergency_contact|default:"Not provided" }}</dd>
+        <dt class="col-5 text-secondary">Address</dt><dd class="col-7 mb-0">{{ employee.address|default:"Not provided" }}</dd>
+      </dl>
+    </div>
+
+    <div class="surface-panel overflow-hidden">
+      <div class="px-4 py-3 border-bottom"><h2 class="h6 fw-bold mb-0">Leave Balances</h2></div>
+      <div class="table-responsive">
+        <table class="table table-enterprise mb-0">
+          <thead><tr><th>Type</th><th class="text-end">Allocated</th><th class="text-end">Used</th><th class="text-end">Left</th></tr></thead>
+          <tbody>
+            {% for bal in leave_balances %}
+            <tr>
+              <td>{{ bal.leave_type.name }}</td>
+              <td class="text-end tabular-nums">{{ bal.total_allocated }}</td>
+              <td class="text-end tabular-nums">{{ bal.used_days }}</td>
+              <td class="text-end tabular-nums fw-bold">{{ bal.remaining_days }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="surface-panel overflow-hidden">
+      <div class="px-4 py-3 border-bottom"><h2 class="h6 fw-bold mb-0">Recent Attendance Records</h2></div>
+      <div class="table-responsive">
+        <table class="table table-enterprise mb-0">
+          <thead><tr><th>Date</th><th>In</th><th>Out</th><th>Status</th><th class="text-end">Hours</th><th class="text-end">OT</th></tr></thead>
+          <tbody>
+            {% for rec in recent_attendance %}
+            <tr>
+              <td class="tabular-nums">{{ rec.attendance_date }}</td>
+              <td class="tabular-nums">{% if rec.check_in_time %}{{ rec.check_in_time|date:"H:i" }}{% else %}-{% endif %}</td>
+              <td class="tabular-nums">{% if rec.check_out_time %}{{ rec.check_out_time|date:"H:i" }}{% else %}-{% endif %}</td>
+              <td>{{ rec.get_status_display }}</td>
+              <td class="text-end tabular-nums">{{ rec.total_work_hours }}</td>
+              <td class="text-end tabular-nums">{{ rec.overtime_hours }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="text-center text-secondary py-4">No attendance history yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

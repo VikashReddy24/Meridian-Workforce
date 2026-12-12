@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Sign In — Meridian Workforce{% endblock %}
+{% block unauthenticated_content %}
+<div class="min-vh-100 d-flex align-items-center justify-content-center p-4" style="background-color: #f8fafc;">
+  <div class="surface-panel p-4 p-md-5" style="width: 100%; max-width: 440px;">
+    <div class="mb-4">
+      <h1 class="h4 fw-bold mb-1">Meridian Workforce</h1>
+      <p class="text-secondary small mb-0">Sign in to access attendance, shifts, and leave workflows.</p>
+    </div>
+
+    {% if messages %}
+      {% for message in messages %}
+      <div class="alert alert-danger small py-2">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="mb-3">
+        <label class="form-label small fw-semibold" for="{{ form.username.id_for_label }}">Email Address</label>
+        {{ form.username }}
+        {% if form.username.errors %}<div class="text-danger small mt-1">{{ form.username.errors|striptags }}</div>{% endif %}
+      </div>
+      <div class="mb-4">
+        <label class="form-label small fw-semibold" for="{{ form.password.id_for_label }}">Password</label>
+        {{ form.password }}
+        {% if form.password.errors %}<div class="text-danger small mt-1">{{ form.password.errors|striptags }}</div>{% endif %}
+      </div>
+      <button type="submit" class="btn btn-primary w-100 fw-semibold py-2">Sign In</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

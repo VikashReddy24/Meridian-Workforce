@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Holidays — Meridian Workforce{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active text-dark fw-medium">Holidays</li>{% endblock %}
+{% block content %}
+<div class="mb-4">
+  <h1 class="h4 fw-bold mb-1">Holiday Calendar</h1>
+  <p class="text-secondary small mb-0">Configured holidays are automatically excluded from leave duration and daily absence metrics.</p>
+</div>
+
+<div class="row g-4">
+  {% if user.is_admin_role %}
+  <div class="col-lg-4">
+    <div class="surface-panel p-4">
+      <h2 class="h6 fw-bold mb-3">Add / Update Holiday</h2>
+      <form method="post">
+        {% csrf_token %}
+        {% for field in form %}
+        <div class="mb-3">
+          {% if field.name == 'is_annual' %}
+          <div class="form-check">{{ field }} <label class="form-check-label small fw-semibold">Recurring Annual Holiday</label></div>
+          {% else %}
+          <label class="form-label small fw-semibold">{{ field.label }}</label>
+          {{ field }}
+          {% endif %}
+          {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors|striptags }}</div>{% endif %}
+        </div>
+        {% endfor %}
+        <button type="submit" class="btn btn-primary btn-sm">Save Holiday</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="{% if user.is_admin_role %}col-lg-8{% else %}col-12{% endif %}">
+    <div class="surface-panel overflow-hidden">
+      <div class="table-responsive">
+        <table class="table table-enterprise mb-0">
+          <thead><tr><th>Date</th><th>Holiday Name</th><th>Description</th><th>Recurrence</th>{% if user.is_admin_role %}<th class="text-end">Action</th>{% endif %}</tr></thead>
+          <tbody>
+            {% for h in holidays %}
+            <tr>
+              <td class="tabular-nums fw-semibold">{{ h.date }}</td>
+              <td class="fw-semibold">{{ h.name }}</td>
+              <td class="small text-secondary">{{ h.description|default:"-" }}</td>
+              <td class="small">{% if h.is_annual %}Annual{% else %}One-time{% endif %}</td>
+              {% if user.is_admin_role %}
+              <td class="text-end">
+                <form method="post" action="{% url 'holiday-delete' h.pk %}" data-confirm-message="Remove holiday '{{ h.name }}'?">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+                </form>
+              </td>
+              {% endif %}
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center text-secondary py-5">No holidays scheduled yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

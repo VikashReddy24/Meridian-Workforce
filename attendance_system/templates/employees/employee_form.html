@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{% if is_edit %}Edit Employee{% else %}Add Employee{% endif %} — Meridian Workforce{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'employee-list' %}" class="text-decoration-none text-secondary">Employees</a></li>
+<li class="breadcrumb-item active text-dark fw-medium">{% if is_edit %}Edit{% else %}Add Employee{% endif %}</li>
+{% endblock %}
+{% block content %}
+<div class="mb-4">
+  <h1 class="h4 fw-bold mb-1">{% if is_edit %}Edit Employee: {{ employee.full_name }}{% else %}Onboard New Employee{% endif %}</h1>
+  <p class="text-secondary small mb-0">Creates and synchronizes employee records with role-based login credentials.</p>
+</div>
+
+<div class="surface-panel p-4">
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+    <div class="alert alert-danger small">{{ form.non_field_errors }}</div>
+    {% endif %}
+    <div class="row g-3">
+      {% if not is_edit %}
+      <div class="col-md-6">
+        <label class="form-label small fw-semibold">Employee ID (Auto-Generated)</label>
+        <input type="text" class="form-control bg-light fw-semibold" value="{{ next_employee_id }}" readonly />
+        <div class="form-text small">Assigned sequentially upon account creation.</div>
+      </div>
+      {% endif %}
+      {% for field in form %}
+      <div class="col-md-6">
+        <label class="form-label small fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}<div class="form-text small">{{ field.help_text }}</div>{% endif %}
+        {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors|striptags }}</div>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    <div class="mt-4 d-flex gap-2">
+      <button type="submit" class="btn btn-primary">{% if is_edit %}Save Changes{% else %}Create Employee{% endif %}</button>
+      <a href="{% url 'employee-list' %}" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

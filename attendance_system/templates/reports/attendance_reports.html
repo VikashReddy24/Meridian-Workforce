@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Attendance Reports — Meridian Workforce{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active text-dark fw-medium">Reports</li>{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-1">Attendance Analytics & Reports</h1>
+    <p class="text-secondary small mb-0">{{ report_data.start_date }} to {{ report_data.end_date }} · Excludes {{ report_data.summary.holiday_count }} holiday(s)</p>
+  </div>
+  <div class="d-flex gap-2 no-print">
+    <a href="{% url 'report-export-pdf' %}?report_type={{ selected_type }}&start_date={{ report_data.start_date|date:'Y-m-d' }}&end_date={{ report_data.end_date|date:'Y-m-d' }}&department={{ selected_department }}&employee={{ selected_employee }}" class="btn btn-outline-danger btn-sm">Export PDF</a>
+    <a href="{% url 'report-export-excel' %}?report_type={{ selected_type }}&start_date={{ report_data.start_date|date:'Y-m-d' }}&end_date={{ report_data.end_date|date:'Y-m-d' }}&department={{ selected_department }}&employee={{ selected_employee }}" class="btn btn-outline-success btn-sm">Export Excel</a>
+    <button type="button" onclick="window.print()" class="btn btn-outline-secondary btn-sm">Print</button>
+  </div>
+</div>
+
+<div class="surface-panel p-3 mb-4 no-print">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Report Type</label>
+      <select name="report_type" class="form-select form-select-sm">
+        <option value="DAILY" {% if selected_type == 'DAILY' %}selected{% endif %}>Daily</option>
+        <option value="WEEKLY" {% if selected_type == 'WEEKLY' %}selected{% endif %}>Weekly</option>
+        <option value="MONTHLY" {% if selected_type == 'MONTHLY' %}selected{% endif %}>Monthly</option>
+        <option value="CUSTOM" {% if selected_type == 'CUSTOM' %}selected{% endif %}>Custom Range</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Start Date</label>
+      <input type="date" name="start_date" value="{{ report_data.start_date|date:'Y-m-d' }}" class="form-control form-control-sm" />
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">End Date</label>
+      <input type="date" name="end_date" value="{{ report_data.end_date|date:'Y-m-d' }}" class="form-control form-control-sm" />
+    </div>
+    {% if user.is_management %}
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Department</label>
+      <select name="department" class="form-select form-select-sm">
+        <option value="">All</option>
+        {% for d in departments %}
+        <option value="{{ d.pk }}" {% if selected_department == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Employee</label>
+      <select name="employee" class="form-select form-select-sm">
+        <option value="">All</option>
+        {% for e in employees %}
+        <option value="{{ e.pk }}" {% if selected_employee == e.pk|stringformat:"s" %}selected{% endif %}>{{ e.employee_id }} - {{ e.full_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    <div class="col-md-1 d-grid">
+      <button type="submit" class="btn btn-primary btn-sm">Run</button>
+    </div>
+  </form>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3 col-xl-2"><div class="surface-panel p-3"><div class="small text-secondary">Employees</div><div class="h5 fw-bold tabular-nums mb-0">{{ report_data.summary.total_employees }}</div></div></div>
+  <div class="col-6 col-md-3 col-xl-2"><div class="surface-panel p-3"><div class="small text-secondary">Present</div><div class="h5 fw-bold text-success tabular-nums mb-0">{{ report_data.summary.present }}</div></div></div>
+  <div class="col-6 col-md-3 col-xl-2"><div class="surface-panel p-3"><div class="small text-secondary">Late</div><div class="h5 fw-bold text-warning tabular-nums mb-0">{{ report_data.summary.late }}</div></div></div>
+  <div class="col-6 col-md-3 col-xl-2"><div class="surface-panel p-3"><div class="small text-secondary">On Leave</div><div class="h5 fw-bold text-primary tabular-nums mb-0">{{ report_data.summary.on_leave }}</div></div></div>
+  <div class="col-6 col-md-3 col-xl-2"><div class="surface-panel p-3"><div class="small text-secondary">Avg Work Hrs</div><div class="h5 fw-bold tabular-nums mb-0">{{ report_data.summary.avg_working_hours }}</div></div></div>
+  <div class="col-6 col-md-3 col-xl-2"><div class="surface-panel p-3"><div class="small text-secondary">Total Overtime</div><div class="h5 fw-bold tabular-nums mb-0">{{ report_data.summary.total_overtime_hours }}h</div></div></div>
+</div>
+
+<div class="surface-panel p-4 mb-4">
+  <h2 class="h6 fw-bold mb-3">Attendance Breakdown Over Period ({{ report_data.summary.attendance_percentage }}% Overall Rate)</h2>
+  <canvas id="reportChart" height="90"></canvas>
+</div>
+
+<div class="surface-panel overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-enterprise mb-0">
+      <thead>
+        <tr>
+          <th>Emp ID</th><th>Employee</th><th>Department</th><th>Date</th><th>In</th><th>Out</th><th>Status</th><th class="text-end">Hours</th><th class="text-end">Overtime</th><th class="text-end">Late</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rec in report_data.records %}
+        <tr>
+          <td class="tabular-nums fw-semibold">{{ rec.employee.employee_id }}</td>
+          <td>{{ rec.employee.full_name }}</td>
+          <td>{{ rec.employee.department.name }}</td>
+          <td class="tabular-nums">{{ rec.attendance_date }}</td>
+          <td class="tabular-nums">{% if rec.check_in_time %}{{ rec.check_in_time|date:"H:i" }}{% else %}-{% endif %}</td>
+          <td class="tabular-nums">{% if rec.check_out_time %}{{ rec.check_out_time|date:"H:i" }}{% else %}-{% endif %}</td>
+          <td>{{ rec.get_status_display }}</td>
+          <td class="text-end tabular-nums">{{ rec.total_work_hours }}</td>
+          <td class="text-end tabular-nums">{{ rec.overtime_hours }}</td>
+          <td class="text-end tabular-nums">{{ rec.late_minutes }}m</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="10" class="text-center text-secondary py-5">No attendance entries found for the selected report parameters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+  const rData = {{ chart_data_json|safe }};
+  new Chart(document.getElementById("reportChart"), {
+    type: "bar",
+    data: {
+      labels: rData.labels,
+      datasets: [
+        { label: "Present", data: rData.present, backgroundColor: "#1d4ed8", borderRadius: 3 },
+        { label: "Late", data: rData.late, backgroundColor: "#d97706", borderRadius: 3 },
+        { label: "On Leave", data: rData.on_leave, backgroundColor: "#0ea5e9", borderRadius: 3 }
+      ]
+    },
+    options: { responsive: true, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+</script>
+{% endblock %}

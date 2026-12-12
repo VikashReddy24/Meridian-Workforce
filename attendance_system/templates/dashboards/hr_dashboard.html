@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}HR Dashboard — Meridian Workforce{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active text-dark fw-medium">HR Manager Dashboard</li>{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-1">HR Operations & Workforce Attendance</h1>
+    <p class="text-secondary small mb-0">{{ today|date:"l, F j, Y" }} · {{ pending_leave_count }} pending leave request(s)</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'leave-approvals' %}" class="btn btn-primary btn-sm">Review Leave Queue</a>
+    <a href="{% url 'attendance-reports' %}" class="btn btn-outline-secondary btn-sm">Export Reports</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="surface-panel p-3"><div class="small text-secondary">Active Employees</div><div class="metric-value tabular-nums">{{ total_employees }}</div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="surface-panel p-3"><div class="small text-secondary">Present Today</div><div class="metric-value text-success tabular-nums">{{ present_today }}</div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="surface-panel p-3"><div class="small text-secondary">Late Arrivals</div><div class="metric-value text-warning tabular-nums">{{ late_today }}</div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="surface-panel p-3"><div class="small text-secondary">On Approved Leave</div><div class="metric-value text-primary tabular-nums">{{ on_leave_today }}</div></div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="surface-panel p-4 mb-4">
+      <h2 class="h6 fw-bold mb-3">Weekly Attendance Volume</h2>
+      <canvas id="hrWeeklyChart" height="120"></canvas>
+    </div>
+    <div class="surface-panel overflow-hidden">
+      <div class="px-4 py-3 border-bottom"><h2 class="h6 fw-bold mb-0">Department Attendance Summary</h2></div>
+      <div class="table-responsive">
+        <table class="table table-enterprise mb-0">
+          <thead><tr><th>Department</th><th class="text-end">Total</th><th class="text-end">Present</th><th class="text-end">Late</th><th class="text-end">Leave</th><th class="text-end">Rate</th></tr></thead>
+          <tbody>
+            {% for d in dept_stats %}
+            <tr>
+              <td class="fw-medium">{{ d.name }}</td>
+              <td class="text-end tabular-nums">{{ d.total }}</td>
+              <td class="text-end tabular-nums">{{ d.present }}</td>
+              <td class="text-end tabular-nums">{{ d.late }}</td>
+              <td class="text-end tabular-nums">{{ d.on_leave }}</td>
+              <td class="text-end tabular-nums fw-semibold">{{ d.percentage }}%</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="surface-panel overflow-hidden">
+      <div class="px-4 py-3 border-bottom d-flex justify-content-between align-items-center">
+        <h2 class="h6 fw-bold mb-0">Pending Leave Approvals</h2>
+        <a href="{% url 'leave-approvals' %}" class="small text-decoration-none">Open Queue</a>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for req in pending_leaves %}
+        <div class="list-group-item px-4 py-3">
+          <div class="d-flex justify-content-between">
+            <span class="fw-semibold small">{{ req.employee.full_name }}</span>
+            <span class="small text-secondary tabular-nums">{{ req.total_days }} days</span>
+          </div>
+          <div class="small text-secondary">{{ req.leave_type.name }} · {{ req.start_date }} to {{ req.end_date }}</div>
+        </div>
+        {% empty %}
+        <div class="px-4 py-4 text-center text-secondary small">All leave requests have been reviewed.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+  const hrChart = {{ chart_payload_json|safe }};
+  new Chart(document.getElementById("hrWeeklyChart"), {
+    type: "bar",
+    data: {
+      labels: hrChart.weekly_labels,
+      datasets: [
+        { label: "Present", data: hrChart.weekly_present, backgroundColor: "#1d4ed8", borderRadius: 4 },
+        { label: "Late", data: hrChart.weekly_late, backgroundColor: "#d97706", borderRadius: 4 }
+      ]
+    },
+    options: { responsive: true, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+</script>
+{% endblock %}

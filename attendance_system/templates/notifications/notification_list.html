@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Notifications — Meridian Workforce{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active text-dark fw-medium">Notifications</li>{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-1">Notifications Center</h1>
+    <p class="text-secondary small mb-0">Check-in confirmations, leave status alerts, and administrative announcements.</p>
+  </div>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="mark_all_read" />
+    <button type="submit" class="btn btn-outline-primary btn-sm">Mark All as Read</button>
+  </form>
+</div>
+
+{% if user.is_admin_role %}
+<div class="surface-panel p-4 mb-4">
+  <h2 class="h6 fw-bold mb-3">Broadcast Administrative Announcement</h2>
+  <form method="post" class="row g-3">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="broadcast" />
+    <div class="col-md-4">
+      <input type="text" name="title" class="form-control form-control-sm" placeholder="Announcement Title" required />
+    </div>
+    <div class="col-md-6">
+      <input type="text" name="message" class="form-control form-control-sm" placeholder="Message to all active employees..." required />
+    </div>
+    <div class="col-md-2 d-flex align-items-center justify-content-between gap-2">
+      <div class="form-check mb-0">
+        <input type="checkbox" name="send_email" class="form-check-input" id="sendEmailCheck" />
+        <label class="form-check-label small" for="sendEmailCheck">Email</label>
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm">Send</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+<div class="surface-panel overflow-hidden">
+  <div class="list-group list-group-flush">
+    {% for note in notifications %}
+    <div class="list-group-item px-4 py-3 d-flex justify-content-between align-items-start gap-3 {% if not note.is_read %}bg-light{% endif %}">
+      <div>
+        <div class="fw-semibold">{{ note.title }} <span class="text-secondary fw-normal small">· {{ note.get_category_display }}</span></div>
+        <div class="small text-secondary mt-1">{{ note.message }}</div>
+        <div class="text-secondary mt-1 tabular-nums" style="font-size: 0.75rem;">{{ note.created_at|date:"Y-m-d H:i" }}</div>
+      </div>
+      <div>
+        {% if not note.is_read %}
+        <form method="post" action="{% url 'notification-read' note.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-outline-secondary">Mark Read</button>
+        </form>
+        {% else %}
+        <span class="small text-secondary">Read</span>
+        {% endif %}
+      </div>
+    </div>
+    {% empty %}
+    <div class="px-4 py-5 text-center text-secondary small">You have no notifications at this time.</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

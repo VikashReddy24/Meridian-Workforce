@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% block title %}Attendance Management — Meridian Workforce{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active text-dark fw-medium">Attendance</li>{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <h1 class="h4 fw-bold mb-1">Attendance Tracking & Punch Logs</h1>
+    <p class="text-secondary small mb-0">Server-validated check-in/check-out, shift late rules, overtime calculation, and audit-logged corrections.</p>
+  </div>
+  <div class="d-flex gap-2">
+    {% if user.employee_profile %}
+      {% if not today_record or not today_record.check_in_time %}
+      <button id="btnCheckIn" type="button" class="btn btn-primary btn-sm">Check In Now</button>
+      {% elif not today_record.check_out_time %}
+      <button id="btnCheckOut" type="button" class="btn btn-dark btn-sm">Check Out Now</button>
+      {% endif %}
+    {% endif %}
+    <a href="{% url 'qr-scanner' %}" class="btn btn-outline-primary btn-sm">QR Attendance</a>
+  </div>
+</div>
+<div id="punchFeedback" class="d-none"></div>
+
+{% if biometric_devices and user.employee_profile %}
+<div class="surface-panel p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+  <div>
+    <div class="fw-semibold small">Biometric Terminal Integration (Development Simulation Mode)</div>
+    <div class="text-secondary" style="font-size: 0.8rem;">
+      Browser clients cannot read physical fingerprints directly. Simulated terminal events validate the server provider interface without storing raw biometric templates.
+    </div>
+  </div>
+  <div class="d-flex align-items-center gap-2">
+    <select id="bioDeviceSelect" class="form-select form-select-sm" style="max-width: 240px;">
+      {% for dev in biometric_devices %}
+      <option value="{{ dev.pk }}">{{ dev.name }}</option>
+      {% endfor %}
+    </select>
+    <button id="btnBioVerify" type="button" class="btn btn-outline-secondary btn-sm text-nowrap">Simulate Biometric Punch</button>
+  </div>
+</div>
+{% endif %}
+
+<div class="surface-panel p-3 mb-4">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Date</label>
+      <input type="date" name="date" value="{{ date_filter }}" class="form-control form-control-sm" />
+    </div>
+    {% if user.is_management %}
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Department</label>
+      <select name="department" class="form-select form-select-sm">
+        <option value="">All Departments</option>
+        {% for d in departments %}
+        <option value="{{ d.pk }}" {% if dept_filter == d.pk|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold">Employee</label>
+      <select name="employee" class="form-select form-select-sm">
+        <option value="">All Employees</option>
+        {% for e in employees %}
+        <option value="{{ e.pk }}" {% if emp_filter == e.pk|stringformat:"s" %}selected{% endif %}>{{ e.employee_id }} - {{ e.full_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endif %}
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold">Status</label>
+      <select name="status" class="form-select form-select-sm">
+        <option value="">All Statuses</option>
+        {% for val, label in status_choices %}
+        <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-1 d-grid">
+      <button type="submit" class="btn btn-outline-primary btn-sm">Filter</button>
+    </div>
+  </form>
+</div>
+
+<div class="surface-panel overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-enterprise mb-0">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Employee</th>
+          <th>Shift</th>
+          <th>Check In</th>
+          <th>Check Out</th>
+          <th>Method</th>
+          <th>Status</th>
+          <th class="text-end">Hours</th>
+          <th class="text-end">OT</th>
+          <th class="text-end">Late</th>
+          {% if user.is_admin_role %}<th class="text-end">Correction</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for rec in page_obj %}
+        <tr>
+          <td class="tabular-nums">{{ rec.attendance_date }}</td>
+          <td>
+            <div class="fw-semibold">{{ rec.employee.full_name }}</div>
+            <div class="small text-secondary tabular-nums">{{ rec.employee.employee_id }} · {{ rec.employee.department.code }}</div>
+          </td>
+          <td class="small">{{ rec.shift.name|default:"-" }}</td>
+          <td class="tabular-nums">{% if rec.check_in_time %}{{ rec.check_in_time|date:"H:i" }}{% else %}-{% endif %}</td>
+          <td class="tabular-nums">{% if rec.check_out_time %}{{ rec.check_out_time|date:"H:i" }}{% else %}-{% endif %}</td>
+          <td class="small">{{ rec.get_check_in_method_display }}</td>
+          <td><span class="status-text status-{{ rec.status|lower }}">{{ rec.get_status_display }}</span></td>
+          <td class="text-end tabular-nums">{{ rec.total_work_hours }}</td>
+          <td class="text-end tabular-nums">{{ rec.overtime_hours }}</td>
+          <td class="text-end tabular-nums">{{ rec.late_minutes }}m</td>
+          {% if user.is_admin_role %}
+          <td class="text-end">
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#correctModal{{ rec.pk }}">Correct</button>
+            <div class="modal fade text-start" id="correctModal{{ rec.pk }}" tabindex="-1">
+              <div class="modal-dialog">
+                <form method="post" action="{% url 'attendance-correct' rec.pk %}" class="modal-content">
+                  {% csrf_token %}
+                  <div class="modal-header">
+                    <h5 class="modal-title h6 fw-bold">Audit-Logged Attendance Correction</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                  </div>
+                  <div class="modal-body">
+                    <div class="small text-secondary mb-3">{{ rec.employee.full_name }} ({{ rec.attendance_date }})</div>
+                    <div class="mb-3">
+                      <label class="form-label small fw-semibold">Status</label>
+                      <select name="status" class="form-select form-select-sm">
+                        {% for val, label in status_choices %}
+                        <option value="{{ val }}" {% if rec.status == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                      </select>
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label small fw-semibold">Check-In (ISO Local)</label>
+                      <input type="datetime-local" name="check_in_time" class="form-control form-control-sm" value="{% if rec.check_in_time %}{{ rec.check_in_time|date:'Y-m-d\TH:i' }}{% endif %}" />
+                    </div>
+                    <div class="mb-3">
+                      <label class="form-label small fw-semibold">Check-Out (ISO Local)</label>
+                      <input type="datetime-local" name="check_out_time" class="form-control form-control-sm" value="{% if rec.check_out_time %}{{ rec.check_out_time|date:'Y-m-d\TH:i' }}{% endif %}" />
+                    </div>
+                    <div class="mb-2">
+                      <label class="form-label small fw-semibold">Mandatory Audit Reason</label>
+                      <textarea name="correction_reason" class="form-control form-control-sm" rows="2" required placeholder="State reason for manual adjustment"></textarea>
+                    </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-primary">Save Correction</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </td>
+          {% endif %}
+        </tr>
+        {% empty %}
+        <tr><td colspan="11" class="text-center text-secondary py-5">No attendance records match the current filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+  const bioBtn = document.getElementById("btnBioVerify");
+  if (bioBtn) {
+    bioBtn.addEventListener("click", async () => {
+      bioBtn.disabled = true;
+      try {
+        const deviceId = document.getElementById("bioDeviceSelect").value;
+        const res = await apiPost("/biometrics/api/verify/", { device_id: deviceId, simulate_outcome: "success" });
+        showInlineBanner("punchFeedback", `${res.message} (${res.attendance_action})`, false);
+        setTimeout(() => window.location.reload(), 900);
+      } catch (err) {
+        showInlineBanner("punchFeedback", err.message, true);
+        bioBtn.disabled = false;
+      }
+    });
+  }
+</script>
+{% endblock %}
