@@ -97,6 +97,14 @@ Optionally initialize baseline reference lookup data (standard Leave Types and s
 python manage.py init_reference_data
 ```
 
+Optionally load repeatable demo/test accounts across `ADMIN`, `HR_MANAGER`, and `EMPLOYEE` roles with realistic departments, shifts, attendance history, leave workflows, biometric verification logs, and notifications (safe and non-destructive; never duplicates existing records):
+
+```powershell
+python manage.py seed_demo_data --password "ChooseAStrongDemoPassword!2026"
+```
+
+Seeded demo accounts cover all three roles (`admin@meridianworkforce.local`, `priya.menon@meridianworkforce.local` / `david.chen@meridianworkforce.local` as HR Managers, `arjun.kapoor@meridianworkforce.local` / `maya.patel@meridianworkforce.local` / etc. across 5 departments, plus `onboarding.demo@meridianworkforce.local` with forced first-login password rotation).
+
 ### 5. Run Django Backend & React Frontend
 
 Terminal 1 (Django Backend on port `8000`):

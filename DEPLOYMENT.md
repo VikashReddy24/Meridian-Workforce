@@ -48,6 +48,8 @@ This repository is prepared for a split cloud deployment that preserves the requ
 | `CSRF_TRUSTED_ORIGINS` | Comma-separated frontend + backend origins, e.g. `https://ais-pre-xxxx.run.app,https://ais-dev-xxxx.run.app` |
 | `INITIAL_ADMIN_EMAIL` | Your initial Administrator email address |
 | `INITIAL_ADMIN_PASSWORD` | Strong initial Administrator password (8+ chars, non-common) |
+| `ENABLE_DEMO_SEED` | Optional (`true` to preload demo departments, shifts, employees, attendance, and leaves on startup; keep `false` for blank production) |
+| `DEMO_ACCOUNT_PASSWORD` | Required only if `ENABLE_DEMO_SEED=true`; strong initial password assigned to newly seeded demo HR/employee accounts |
 | `TIME_ZONE` | `UTC` (or your organization's IANA timezone, e.g. `Asia/Kolkata`) |
 
 4. Open the Django service → **Settings** → **Networking** → **Generate Domain**.

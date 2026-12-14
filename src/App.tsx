@@ -9,6 +9,8 @@ import {
   CheckCircle2,
   Clock,
   Copy,
+  Eye,
+  EyeOff,
   FileDown,
   FileSpreadsheet,
   Fingerprint,
@@ -74,19 +76,19 @@ type PageKey =
   | 'settings';
 
 const STATUS_STYLES: Record<string, string> = {
-  PRESENT: 'text-emerald-700',
-  LATE: 'text-amber-700',
-  ABSENT: 'text-rose-700',
-  HALF_DAY: 'text-sky-700',
-  ON_LEAVE: 'text-blue-700',
-  APPROVED: 'text-emerald-700',
-  PENDING: 'text-amber-700',
-  REJECTED: 'text-rose-700',
-  CANCELLED: 'text-slate-500',
-  ACTIVE: 'text-emerald-700',
-  INACTIVE: 'text-slate-500',
-  SUSPENDED: 'text-amber-700',
-  TERMINATED: 'text-rose-700',
+  PRESENT: 'text-[#15803D]',
+  LATE: 'text-[#B45309]',
+  ABSENT: 'text-[#B91C1C]',
+  HALF_DAY: 'text-[#0369A1]',
+  ON_LEAVE: 'text-[#1D4ED8]',
+  APPROVED: 'text-[#15803D]',
+  PENDING: 'text-[#B45309]',
+  REJECTED: 'text-[#B91C1C]',
+  CANCELLED: 'text-[#64748B]',
+  ACTIVE: 'text-[#15803D]',
+  INACTIVE: 'text-[#64748B]',
+  SUSPENDED: 'text-[#B45309]',
+  TERMINATED: 'text-[#B91C1C]',
 };
 
 function formatTime(iso: string | null): string {
@@ -147,6 +149,7 @@ export default function App() {
   const [nextEmployeeId, setNextEmployeeId] = useState('MW-EMP-0001');
   const [createdCredentials, setCreatedCredentials] = useState<OneTimeCredentials | null>(null);
   const [copiedCredentials, setCopiedCredentials] = useState(false);
+  const [showCreatedPassword, setShowCreatedPassword] = useState(true);
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
 
   const [newEmp, setNewEmp] = useState({
@@ -228,6 +231,8 @@ export default function App() {
     address: '',
     emergency_contact: '',
   });
+  const [demoSeedPassword, setDemoSeedPassword] = useState('');
+  const [demoSeeding, setDemoSeeding] = useState(false);
 
   const notify = useCallback((text: string, isError = false) => {
     setBanner({ text, isError });
@@ -426,8 +431,20 @@ export default function App() {
     setCurrentEmployee(null);
     setMustChangePassword(false);
     setDashboard(null);
+    setEmployees([]);
+    setDepartments([]);
+    setShifts([]);
+    setShiftAssignments([]);
+    setAttendance([]);
+    setLeaveRequests([]);
+    setLeaveBalances([]);
+    setNotifications([]);
+    setAuditLogs([]);
+    setReportSummary(null);
     setQrBundle(null);
     setCreatedCredentials(null);
+    setCopiedCredentials(false);
+    setShowCreatedPassword(true);
     setEmployeeSubView('list');
   }
 
@@ -538,96 +555,167 @@ export default function App() {
 
   if (authChecking) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-        <div className="text-sm text-slate-600">Connecting to Meridian Workforce Django Backend...</div>
+      <div className="min-h-screen bg-[#F4F6F9] flex items-center justify-center p-4">
+        <div className="bg-white border border-[#E5E7EB] rounded-xl px-5 py-4 text-sm text-[#4B5563] shadow-xs">
+          Connecting to Meridian Workforce Django Backend...
+        </div>
       </div>
     );
   }
 
-  // LOGIN SCREEN (Real Django Email + Password Session Auth)
+  // LOGIN SCREEN (Real Django Email + Password Session Auth · 60-30-10 Light Theme)
   if (!currentUser) {
-    return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-        <div className="w-full max-w-md bg-white border border-slate-200 rounded-xl p-8">
-          <div className="mb-6">
-            <h1 className="text-xl font-bold text-slate-900">Meridian Workforce</h1>
-            <p className="text-sm text-slate-600 mt-1">
-              Enterprise Employee Attendance Management System
-            </p>
-          </div>
+    const quickRoleEmails = [
+      { role: 'Admin', email: 'admin@meridianworkforce.local' },
+      { role: 'HR Manager', email: 'priya.menon@meridianworkforce.local' },
+      { role: 'Employee (Checked-In)', email: 'arjun.kapoor@meridianworkforce.local' },
+      { role: 'Employee (Open Shift)', email: 'maya.patel@meridianworkforce.local' },
+      { role: 'Onboarding Test', email: 'onboarding.demo@meridianworkforce.local' },
+    ];
+    const currentOrigin = typeof window !== 'undefined' ? window.location.origin : '';
 
-          {backendOffline && (
-            <div className="mb-4 rounded-md px-3.5 py-2.5 text-xs border bg-amber-50 border-amber-200 text-amber-900 space-y-1">
-              <div className="font-semibold">Django Backend Unreachable</div>
+    return (
+      <div className="min-h-screen bg-[#F4F6F9] flex items-center justify-center p-4 lg:p-8">
+        <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <div className="lg:col-span-7 bg-white border border-[#E5E7EB] rounded-2xl p-8 shadow-xs flex flex-col justify-between">
+            <div>
+              <div className="flex items-center gap-3 mb-6">
+                <div className="w-11 h-11 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] flex items-center justify-center text-[#2563EB] shrink-0">
+                  <ShieldCheck className="w-5 h-5" />
+                </div>
+                <div>
+                  <h1 className="text-xl font-bold text-[#111827]">Meridian Workforce</h1>
+                  <p className="text-xs text-[#6B7280] mt-0.5">
+                    Enterprise Employee Attendance Management System
+                  </p>
+                </div>
+              </div>
+
+              {backendOffline && (
+                <div className="mb-4 rounded-xl px-4 py-3 text-xs border bg-[#FFFBEB] border-[#FDE68A] text-[#92400E] space-y-1">
+                  <div className="font-semibold">Django Backend Unreachable</div>
+                  <div>
+                    {API_BASE_URL ? (
+                      <>
+                        Could not reach <span className="font-mono">{API_BASE_URL}</span> from{' '}
+                        <span className="font-mono">{currentOrigin}</span>. Ensure Railway Django is running and{' '}
+                        <span className="font-mono">CORS_ALLOWED_ORIGINS</span> includes this browser origin.
+                      </>
+                    ) : (
+                      <>
+                        Set <span className="font-mono">VITE_API_BASE_URL</span> to your Railway Django API URL (or run Django locally on port 8000).
+                      </>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {banner && (
+                <div
+                  className={`mb-4 rounded-xl px-4 py-3 text-xs border ${
+                    banner.isError
+                      ? 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
+                      : 'bg-[#F0FDF4] border-[#BBF7D0] text-[#15803D]'
+                  }`}
+                >
+                  {banner.text}
+                </div>
+              )}
+
+              <form onSubmit={handleLoginSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#374151] mb-1.5" htmlFor="login-email">
+                    Work Email Address
+                  </label>
+                  <input
+                    id="login-email"
+                    type="email"
+                    required
+                    autoComplete="email"
+                    placeholder="name@meridianworkforce.local"
+                    value={loginEmail}
+                    onChange={(e) => setLoginEmail(e.target.value)}
+                    className="w-full rounded-lg border border-[#D1D5DB] px-3.5 py-2.5 text-sm bg-white text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#374151] mb-1.5" htmlFor="login-password">
+                    Password
+                  </label>
+                  <input
+                    id="login-password"
+                    type="password"
+                    required
+                    autoComplete="current-password"
+                    placeholder="Enter your password"
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    className="w-full rounded-lg border border-[#D1D5DB] px-3.5 py-2.5 text-sm bg-white text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={loginLoading}
+                  className="w-full py-2.5 px-4 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-60 text-white text-sm font-semibold transition-colors"
+                >
+                  {loginLoading ? 'Authenticating with Django...' : 'Sign In to Workspace'}
+                </button>
+              </form>
+            </div>
+
+            <div className="mt-6 pt-5 border-t border-[#E5E7EB] text-xs text-[#6B7280] space-y-1">
+              <div>Role-based Django session authentication with CSRF protection and MySQL persistence.</div>
               <div>
-                {API_BASE_URL ? (
-                  <>
-                    Could not connect to <span className="font-mono">{API_BASE_URL}</span>. Confirm the Railway Django service is running and allows this frontend origin.
-                  </>
-                ) : (
-                  <>
-                    Configure <span className="font-mono">VITE_API_BASE_URL</span> to point to your deployed Railway Django URL (or run Django locally on port 8000 for dev proxy).
-                  </>
-                )}
+                API Target:{' '}
+                <span className="font-mono text-[#374151] break-all">
+                  {API_BASE_URL || `${currentOrigin} (Vite /api proxy)`}
+                </span>
               </div>
             </div>
-          )}
+          </div>
 
-          {banner && (
-            <div
-              className={`mb-4 rounded-md px-3.5 py-2.5 text-xs border ${
-                banner.isError
-                  ? 'bg-rose-50 border-rose-200 text-rose-800'
-                  : 'bg-emerald-50 border-emerald-200 text-emerald-800'
-              }`}
-            >
-              {banner.text}
-            </div>
-          )}
+          <div className="lg:col-span-5 bg-white border border-[#E5E7EB] rounded-2xl p-6 shadow-xs flex flex-col justify-between space-y-5">
+            <div className="space-y-3">
+              <div className="text-xs font-semibold uppercase tracking-wider text-[#2563EB]">
+                Demo Role Directory
+              </div>
+              <h2 className="text-base font-bold text-[#111827]">Select a Provisioned Account Email</h2>
+              <p className="text-xs text-[#4B5563] leading-relaxed">
+                Click any seeded role below to fill its work email, then enter the password configured via{' '}
+                <span className="font-mono text-[#111827]">DEMO_ACCOUNT_PASSWORD</span> on your Django server.
+              </p>
 
-          <form onSubmit={handleLoginSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5" htmlFor="login-email">
-                Email Address
-              </label>
-              <input
-                id="login-email"
-                type="email"
-                required
-                autoComplete="email"
-                placeholder="name@company.com"
-                value={loginEmail}
-                onChange={(e) => setLoginEmail(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
-              />
+              <div className="space-y-2 pt-1">
+                {quickRoleEmails.map((acct) => (
+                  <button
+                    key={acct.email}
+                    type="button"
+                    onClick={() => setLoginEmail(acct.email)}
+                    className={`w-full text-left px-3.5 py-2.5 rounded-xl border transition-colors ${
+                      loginEmail.trim().toLowerCase() === acct.email
+                        ? 'bg-[#EFF6FF] border-[#BFDBFE] text-[#1D4ED8]'
+                        : 'bg-[#F9FAFB] border-[#E5E7EB] hover:bg-[#F1F5F9] text-[#111827]'
+                    }`}
+                  >
+                    <div className="text-xs font-semibold">{acct.role}</div>
+                    <div className="text-[11px] font-mono text-[#6B7280] mt-0.5 truncate">{acct.email}</div>
+                  </button>
+                ))}
+              </div>
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5" htmlFor="login-password">
-                Password
-              </label>
-              <input
-                id="login-password"
-                type="password"
-                required
-                autoComplete="current-password"
-                placeholder="Enter your password"
-                value={loginPassword}
-                onChange={(e) => setLoginPassword(e.target.value)}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={loginLoading}
-              className="w-full py-2.5 px-4 rounded-lg bg-blue-700 hover:bg-blue-800 disabled:opacity-60 text-white text-sm font-semibold transition-colors"
-            >
-              {loginLoading ? 'Authenticating...' : 'Sign In'}
-            </button>
-          </form>
 
-          <div className="mt-6 pt-5 border-t border-slate-200 text-xs text-slate-500 space-y-1">
-            <div>Accounts are provisioned centrally by the system Administrator.</div>
-            <div>Protected by Django session authentication and CSRF verification.</div>
+            <div className="rounded-xl bg-[#F9FAFB] border border-[#E5E7EB] p-3.5 text-[11px] text-[#4B5563] space-y-1.5">
+              <div className="font-semibold text-[#111827]">First-Time Railway Sync Checklist</div>
+              <div>1. Push this repo update to GitHub so Railway deploys the seed command.</div>
+              <div>
+                2. Set <span className="font-mono text-[#111827]">ENABLE_DEMO_SEED=true</span> and{' '}
+                <span className="font-mono text-[#111827]">DEMO_ACCOUNT_PASSWORD</span> in Railway Variables.
+              </div>
+              <div>
+                3. Ensure <span className="font-mono text-[#111827]">CORS_ALLOWED_ORIGINS</span> includes{' '}
+                <span className="font-mono text-[#111827] break-all">{currentOrigin}</span>.
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -637,22 +725,22 @@ export default function App() {
   // MANDATORY INITIAL PASSWORD CHANGE SCREEN
   if (mustChangePassword) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-        <div className="w-full max-w-md bg-white border border-slate-200 rounded-xl p-8">
+      <div className="min-h-screen bg-[#F4F6F9] flex items-center justify-center p-4">
+        <div className="w-full max-w-md bg-white border border-[#E5E7EB] rounded-2xl p-8 shadow-xs">
           <div className="flex items-center gap-2.5 mb-3">
-            <KeyRound className="w-5 h-5 text-blue-700" />
-            <h1 className="text-lg font-bold text-slate-900">Change Initial Password Required</h1>
+            <KeyRound className="w-5 h-5 text-[#2563EB]" />
+            <h1 className="text-lg font-bold text-[#111827]">Change Initial Password Required</h1>
           </div>
-          <p className="text-sm text-slate-600 mb-5">
-            Signed in as <span className="font-semibold text-slate-900">{currentUser.email}</span>. You must update your temporary initial password before accessing Meridian Workforce.
+          <p className="text-sm text-[#4B5563] mb-5">
+            Signed in as <span className="font-semibold text-[#111827]">{currentUser.email}</span>. You must update your temporary initial password before accessing Meridian Workforce.
           </p>
 
           {banner && (
             <div
-              className={`mb-4 rounded-md px-3.5 py-2.5 text-xs border ${
+              className={`mb-4 rounded-xl px-3.5 py-2.5 text-xs border ${
                 banner.isError
-                  ? 'bg-rose-50 border-rose-200 text-rose-800'
-                  : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  ? 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
+                  : 'bg-[#F0FDF4] border-[#BBF7D0] text-[#15803D]'
               }`}
             >
               {banner.text}
@@ -661,49 +749,49 @@ export default function App() {
 
           <form onSubmit={handleChangePasswordSubmit} className="space-y-3.5">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Current Initial Password</label>
+              <label className="block text-xs font-semibold text-[#374151] mb-1">Current Initial Password</label>
               <input
                 type="password"
                 required
                 value={pwForm.current_password}
                 onChange={(e) => setPwForm({ ...pwForm, current_password: e.target.value })}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">New Password</label>
+              <label className="block text-xs font-semibold text-[#374151] mb-1">New Password</label>
               <input
                 type="password"
                 required
                 minLength={8}
                 value={pwForm.new_password}
                 onChange={(e) => setPwForm({ ...pwForm, new_password: e.target.value })}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Confirm New Password</label>
+              <label className="block text-xs font-semibold text-[#374151] mb-1">Confirm New Password</label>
               <input
                 type="password"
                 required
                 minLength={8}
                 value={pwForm.confirm_password}
                 onChange={(e) => setPwForm({ ...pwForm, confirm_password: e.target.value })}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                className="w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
               />
             </div>
             <div className="pt-2 flex items-center gap-2">
               <button
                 type="submit"
                 disabled={pwSubmitting}
-                className="flex-1 py-2.5 px-4 rounded-lg bg-blue-700 hover:bg-blue-800 disabled:opacity-60 text-white text-sm font-semibold"
+                className="flex-1 py-2.5 px-4 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-60 text-white text-sm font-semibold transition-colors"
               >
                 {pwSubmitting ? 'Updating...' : 'Update Password & Continue'}
               </button>
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="px-4 py-2.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 text-sm font-medium"
+                className="px-4 py-2.5 rounded-lg border border-[#E5E7EB] bg-white text-[#374151] hover:bg-[#F1F5F9] text-sm font-medium"
               >
                 Sign Out
               </button>
@@ -715,19 +803,24 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
-      {/* Sidebar */}
+    <div className="min-h-screen bg-[#F4F6F9] flex">
+      {/* Sidebar (30% Elevated White Surface) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200 flex flex-col transition-transform duration-200 lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 w-[260px] bg-white border-r border-[#E5E7EB] flex flex-col transition-transform duration-200 lg:translate-x-0 ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="h-16 px-5 border-b border-slate-200 flex items-center justify-between">
-          <span className="font-bold text-slate-900 tracking-tight whitespace-nowrap">Meridian Workforce</span>
+        <div className="h-16 px-5 border-b border-[#E5E7EB] flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <span className="w-8 h-8 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] flex items-center justify-center text-[#2563EB]">
+              <ShieldCheck className="w-4 h-4" />
+            </span>
+            <span className="font-bold text-[#111827] tracking-tight whitespace-nowrap">Meridian Workforce</span>
+          </div>
           <button
             type="button"
             onClick={() => setMobileMenuOpen(false)}
-            className="lg:hidden p-1.5 rounded-md text-slate-500 hover:bg-slate-100"
+            className="lg:hidden p-1.5 rounded-md text-[#6B7280] hover:bg-[#F1F5F9]"
             aria-label="Close navigation"
           >
             <X className="w-4 h-4" />
@@ -741,16 +834,18 @@ export default function App() {
               type="button"
               onClick={() => {
                 setActivePage(item.key);
+                setCreatedCredentials(null);
+                setCopiedCredentials(false);
+                setShowCreatedPassword(true);
                 if (item.key === 'employees') {
                   setEmployeeSubView('list');
-                  setCreatedCredentials(null);
                 }
                 setMobileMenuOpen(false);
               }}
               className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
                 activePage === item.key
-                  ? 'bg-blue-50 text-blue-700 font-semibold'
-                  : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                  ? 'bg-[#EFF6FF] text-[#2563EB] font-semibold'
+                  : 'text-[#4B5563] hover:bg-[#F1F5F9] hover:text-[#111827]'
               }`}
             >
               {item.icon}
@@ -759,17 +854,17 @@ export default function App() {
           ))}
         </nav>
 
-        <div className="p-4 border-t border-slate-200 text-xs">
-          <div className="font-semibold text-slate-900 truncate">{currentUser.full_name}</div>
-          <div className="text-slate-500 mt-0.5 truncate">{currentUser.email}</div>
-          <div className="text-slate-600 font-medium mt-0.5 tabular-nums">
+        <div className="p-4 border-t border-[#E5E7EB] text-xs">
+          <div className="font-semibold text-[#111827] truncate">{currentUser.full_name}</div>
+          <div className="text-[#6B7280] mt-0.5 truncate">{currentUser.email}</div>
+          <div className="text-[#4B5563] font-medium mt-0.5 tabular-nums">
             {currentEmployee?.employee_id ? `${currentEmployee.employee_id} · ` : ''}
             {currentUser.role_display || currentUser.role}
           </div>
           <button
             type="button"
             onClick={handleSignOut}
-            className="mt-3 w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded-md border border-slate-200 text-slate-700 hover:bg-slate-50 font-medium"
+            className="mt-3 w-full flex items-center justify-center gap-2 px-3 py-1.5 rounded-lg border border-[#E5E7EB] bg-white text-[#374151] hover:bg-[#F1F5F9] font-medium"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Sign Out</span>
@@ -778,21 +873,21 @@ export default function App() {
       </aside>
 
       {/* Main Content */}
-      <div className="flex-1 lg:ml-64 flex flex-col min-w-0">
-        <header className="h-16 bg-white border-b border-slate-200 px-4 lg:px-8 flex items-center justify-between sticky top-0 z-30 no-print">
+      <div className="flex-1 lg:ml-[260px] flex flex-col min-w-0">
+        <header className="h-16 bg-white border-b border-[#E5E7EB] px-4 lg:px-8 flex items-center justify-between sticky top-0 z-30 no-print">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 rounded-md border border-slate-200 text-slate-700"
+              className="lg:hidden p-2 rounded-lg border border-[#E5E7EB] text-[#374151]"
               aria-label="Open menu"
             >
               <Menu className="w-4 h-4" />
             </button>
-            <div className="text-xs text-slate-500 flex items-center gap-2">
+            <div className="text-xs text-[#6B7280] flex items-center gap-2 whitespace-nowrap">
               <span>Home</span>
               <span>/</span>
-              <span className="font-semibold text-slate-900 capitalize">{activePage}</span>
+              <span className="font-semibold text-[#111827] capitalize">{activePage}</span>
             </div>
           </div>
 
@@ -804,9 +899,11 @@ export default function App() {
                   setActivePage('employees');
                   setEmployeeSubView('create');
                   setCreatedCredentials(null);
+                  setCopiedCredentials(false);
+                  setShowCreatedPassword(true);
                   loadNextEmployeeId();
                 }}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-blue-700 hover:bg-blue-800 text-xs font-semibold text-white whitespace-nowrap"
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-xs font-semibold text-white whitespace-nowrap shrink-0 transition-colors"
               >
                 <UserPlus className="w-3.5 h-3.5" />
                 <span>Create Employee Account</span>
@@ -814,8 +911,11 @@ export default function App() {
             )}
             <button
               type="button"
-              onClick={() => setActivePage('settings')}
-              className="px-3 py-1.5 rounded-md border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap"
+              onClick={() => {
+                setActivePage('settings');
+                setCreatedCredentials(null);
+              }}
+              className="px-3 py-1.5 rounded-lg border border-[#E5E7EB] bg-white text-xs font-medium text-[#374151] hover:bg-[#F1F5F9] whitespace-nowrap shrink-0"
             >
               Account Settings
             </button>
@@ -825,10 +925,10 @@ export default function App() {
         <main className="p-4 lg:p-8 flex-1 max-w-7xl w-full mx-auto">
           {banner && (
             <div
-              className={`mb-5 rounded-lg px-4 py-3 text-sm border ${
+              className={`mb-5 rounded-xl px-4 py-3 text-sm border ${
                 banner.isError
-                  ? 'bg-rose-50 border-rose-200 text-rose-800'
-                  : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  ? 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
+                  : 'bg-[#F0FDF4] border-[#BBF7D0] text-[#15803D]'
               }`}
             >
               {banner.text}
@@ -836,14 +936,20 @@ export default function App() {
           )}
 
           {/* DASHBOARD */}
+          {activePage === 'dashboard' && !dashboard && (
+            <div className="bg-white border border-[#E5E7EB] rounded-xl p-8 text-center text-sm text-[#6B7280] shadow-xs">
+              Loading organization and attendance workspace...
+            </div>
+          )}
+
           {activePage === 'dashboard' && dashboard && (
             <div className="space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <h1 className="text-xl font-bold text-slate-900">
+                  <h1 className="text-xl font-bold text-[#111827]">
                     {isManagement ? 'Organization Attendance Dashboard' : `Welcome back, ${currentUser.first_name || currentUser.email}`}
                   </h1>
-                  <p className="text-sm text-slate-500 mt-0.5">
+                  <p className="text-sm text-[#6B7280] mt-0.5">
                     {dashboard.today} · {currentEmployee?.designation || currentUser.role_display}
                     {dashboard.management?.is_holiday_today ? ' · Company Holiday' : ''}
                   </p>
@@ -863,7 +969,7 @@ export default function App() {
                               notify((err as Error).message, true);
                             }
                           }}
-                          className="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold whitespace-nowrap"
+                          className="px-4 py-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold whitespace-nowrap transition-colors"
                         >
                           Check In
                         </button>
@@ -879,7 +985,7 @@ export default function App() {
                               notify((err as Error).message, true);
                             }
                           }}
-                          className="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold whitespace-nowrap"
+                          className="px-4 py-2 rounded-lg bg-[#111827] hover:bg-[#1F2937] text-white text-sm font-semibold whitespace-nowrap transition-colors"
                         >
                           Check Out
                         </button>
@@ -887,7 +993,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setActivePage('qr')}
-                        className="px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium whitespace-nowrap"
+                        className="px-4 py-2 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F1F5F9] text-[#374151] text-sm font-medium whitespace-nowrap"
                       >
                         QR Pass
                       </button>
@@ -898,145 +1004,219 @@ export default function App() {
 
               {dashboard.management ? (
                 <>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                    <div className="bg-white border border-slate-200 rounded-lg p-4">
-                      <div className="text-xs text-slate-500">Total Active</div>
-                      <div className="text-2xl font-bold text-slate-900 tabular-nums mt-1">{dashboard.management.total_employees}</div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+                    <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 shadow-xs flex items-start justify-between gap-2">
+                      <div>
+                        <div className="text-xs font-medium text-[#6B7280]">Total Active</div>
+                        <div className="text-2xl font-bold text-[#111827] tabular-nums mt-1">{dashboard.management.total_employees}</div>
+                      </div>
+                      <span className="w-8 h-8 rounded-lg bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
+                        <Users className="w-4 h-4" />
+                      </span>
                     </div>
-                    <div className="bg-white border border-slate-200 rounded-lg p-4">
-                      <div className="text-xs text-slate-500">Present Today</div>
-                      <div className="text-2xl font-bold text-emerald-700 tabular-nums mt-1">{dashboard.management.present_today}</div>
+                    <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 shadow-xs flex items-start justify-between gap-2">
+                      <div>
+                        <div className="text-xs font-medium text-[#6B7280]">Present Today</div>
+                        <div className="text-2xl font-bold text-[#15803D] tabular-nums mt-1">{dashboard.management.present_today}</div>
+                      </div>
+                      <span className="w-8 h-8 rounded-lg bg-[#F0FDF4] text-[#15803D] flex items-center justify-center shrink-0">
+                        <CheckCircle2 className="w-4 h-4" />
+                      </span>
                     </div>
-                    <div className="bg-white border border-slate-200 rounded-lg p-4">
-                      <div className="text-xs text-slate-500">Absent Today</div>
-                      <div className="text-2xl font-bold text-rose-700 tabular-nums mt-1">{dashboard.management.absent_today}</div>
+                    <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 shadow-xs flex items-start justify-between gap-2">
+                      <div>
+                        <div className="text-xs font-medium text-[#6B7280]">Absent Today</div>
+                        <div className="text-2xl font-bold text-[#B91C1C] tabular-nums mt-1">{dashboard.management.absent_today}</div>
+                      </div>
+                      <span className="w-8 h-8 rounded-lg bg-[#FEF2F2] text-[#B91C1C] flex items-center justify-center shrink-0">
+                        <X className="w-4 h-4" />
+                      </span>
                     </div>
-                    <div className="bg-white border border-slate-200 rounded-lg p-4">
-                      <div className="text-xs text-slate-500">Late Arrivals</div>
-                      <div className="text-2xl font-bold text-amber-700 tabular-nums mt-1">{dashboard.management.late_today}</div>
+                    <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 shadow-xs flex items-start justify-between gap-2">
+                      <div>
+                        <div className="text-xs font-medium text-[#6B7280]">Late Arrivals</div>
+                        <div className="text-2xl font-bold text-[#B45309] tabular-nums mt-1">{dashboard.management.late_today}</div>
+                      </div>
+                      <span className="w-8 h-8 rounded-lg bg-[#FFFBEB] text-[#B45309] flex items-center justify-center shrink-0">
+                        <Clock className="w-4 h-4" />
+                      </span>
                     </div>
-                    <div className="bg-white border border-slate-200 rounded-lg p-4">
-                      <div className="text-xs text-slate-500">On Leave</div>
-                      <div className="text-2xl font-bold text-blue-700 tabular-nums mt-1">{dashboard.management.on_leave_today}</div>
+                    <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 shadow-xs flex items-start justify-between gap-2">
+                      <div>
+                        <div className="text-xs font-medium text-[#6B7280]">On Leave</div>
+                        <div className="text-2xl font-bold text-[#2563EB] tabular-nums mt-1">{dashboard.management.on_leave_today}</div>
+                      </div>
+                      <span className="w-8 h-8 rounded-lg bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
+                        <CalendarMinus className="w-4 h-4" />
+                      </span>
                     </div>
-                    <div className="bg-white border border-slate-200 rounded-lg p-4">
-                      <div className="text-xs text-slate-500">Attendance Rate</div>
-                      <div className="text-2xl font-bold text-slate-900 tabular-nums mt-1">{dashboard.management.attendance_percentage}%</div>
+                    <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 shadow-xs flex items-start justify-between gap-2">
+                      <div>
+                        <div className="text-xs font-medium text-[#6B7280]">Attendance Rate</div>
+                        <div className="text-2xl font-bold text-[#111827] tabular-nums mt-1">{dashboard.management.attendance_percentage}%</div>
+                      </div>
+                      <span className="w-8 h-8 rounded-lg bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
+                        <BarChart3 className="w-4 h-4" />
+                      </span>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                    <div className="lg:col-span-7 bg-white border border-slate-200 rounded-lg p-5">
-                      <h2 className="text-sm font-semibold text-slate-900 mb-3">Weekly Attendance Trend</h2>
+                    <div className="lg:col-span-7 bg-white border border-[#E5E7EB] rounded-xl p-5 shadow-xs">
+                      <h2 className="text-sm font-semibold text-[#111827] mb-3">Weekly Attendance Trend</h2>
                       <AttendanceChart
                         labels={dashboard.management.chart_payload.weekly_labels}
                         datasets={[
-                          { label: 'On Time', data: dashboard.management.chart_payload.weekly_present, backgroundColor: '#1d4ed8' },
-                          { label: 'Late', data: dashboard.management.chart_payload.weekly_late, backgroundColor: '#d97706' },
+                          { label: 'On Time', data: dashboard.management.chart_payload.weekly_present, backgroundColor: '#2563EB' },
+                          { label: 'Late', data: dashboard.management.chart_payload.weekly_late, backgroundColor: '#D97706' },
                         ]}
                       />
                     </div>
-                    <div className="lg:col-span-5 bg-white border border-slate-200 rounded-lg p-5">
-                      <h2 className="text-sm font-semibold text-slate-900 mb-3">Department Attendance Rate (%)</h2>
+                    <div className="lg:col-span-5 bg-white border border-[#E5E7EB] rounded-xl p-5 shadow-xs">
+                      <h2 className="text-sm font-semibold text-[#111827] mb-3">Department Attendance Rate (%)</h2>
                       <AttendanceChart
                         horizontal
                         maxValue={100}
                         labels={dashboard.management.chart_payload.dept_labels}
                         datasets={[
-                          { label: 'Attendance %', data: dashboard.management.chart_payload.dept_rates, backgroundColor: '#0f766e' },
+                          { label: 'Attendance %', data: dashboard.management.chart_payload.dept_rates, backgroundColor: '#2563EB' },
                         ]}
                       />
                     </div>
                   </div>
 
-                  <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-                    <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
-                      <h2 className="text-sm font-semibold text-slate-900">Department Breakdown Today</h2>
-                      <span className="text-xs text-slate-500 tabular-nums">
-                        Pending Leaves: {dashboard.management.pending_leave_count}
-                      </span>
-                    </div>
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-sm">
-                        <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
-                          <tr>
-                            <th className="text-left px-5 py-2.5 font-semibold">Department</th>
-                            <th className="text-right px-5 py-2.5 font-semibold">Active</th>
-                            <th className="text-right px-5 py-2.5 font-semibold">Present</th>
-                            <th className="text-right px-5 py-2.5 font-semibold">Late</th>
-                            <th className="text-right px-5 py-2.5 font-semibold">On Leave</th>
-                            <th className="text-right px-5 py-2.5 font-semibold">Rate</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                          {dashboard.management.dept_stats.length === 0 ? (
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                    <div className="lg:col-span-7 bg-white border border-[#E5E7EB] rounded-xl overflow-hidden shadow-xs">
+                      <div className="px-5 py-3.5 border-b border-[#E5E7EB] flex items-center justify-between">
+                        <h2 className="text-sm font-semibold text-[#111827]">Department Breakdown Today</h2>
+                        <span className="text-xs text-[#6B7280] tabular-nums">
+                          Active Departments: {dashboard.management.dept_stats.length}
+                        </span>
+                      </div>
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-sm">
+                          <thead className="bg-[#F9FAFB] text-xs text-[#6B7280] border-b border-[#E5E7EB]">
                             <tr>
-                              <td colSpan={6} className="px-5 py-6 text-center text-slate-500 text-xs">
-                                No departments created yet. Add a department to start tracking breakdown metrics.
-                              </td>
+                              <th className="text-left px-5 py-2.5 font-semibold">Department</th>
+                              <th className="text-right px-5 py-2.5 font-semibold">Active</th>
+                              <th className="text-right px-5 py-2.5 font-semibold">Present</th>
+                              <th className="text-right px-5 py-2.5 font-semibold">Late</th>
+                              <th className="text-right px-5 py-2.5 font-semibold">On Leave</th>
+                              <th className="text-right px-5 py-2.5 font-semibold">Rate</th>
                             </tr>
-                          ) : (
-                            dashboard.management.dept_stats.map((d) => (
-                              <tr key={d.id} className="hover:bg-slate-50">
-                                <td className="px-5 py-3 font-medium text-slate-900">
-                                  {d.name} · <span className="text-slate-500 tabular-nums">{d.code}</span>
+                          </thead>
+                          <tbody className="divide-y divide-[#F1F5F9]">
+                            {dashboard.management.dept_stats.length === 0 ? (
+                              <tr>
+                                <td colSpan={6} className="px-5 py-6 text-center text-[#6B7280] text-xs">
+                                  No departments created yet. Add a department to start tracking breakdown metrics.
                                 </td>
-                                <td className="px-5 py-3 text-right tabular-nums">{d.total}</td>
-                                <td className="px-5 py-3 text-right tabular-nums">{d.present}</td>
-                                <td className="px-5 py-3 text-right tabular-nums">{d.late}</td>
-                                <td className="px-5 py-3 text-right tabular-nums">{d.on_leave}</td>
-                                <td className="px-5 py-3 text-right tabular-nums font-semibold">{d.percentage}%</td>
                               </tr>
-                            ))
-                          )}
-                        </tbody>
-                      </table>
+                            ) : (
+                              dashboard.management.dept_stats.map((d) => (
+                                <tr key={d.id} className="hover:bg-[#F9FAFB]">
+                                  <td className="px-5 py-3 font-medium text-[#111827]">
+                                    {d.name} · <span className="text-[#6B7280] tabular-nums">{d.code}</span>
+                                  </td>
+                                  <td className="px-5 py-3 text-right tabular-nums">{d.total}</td>
+                                  <td className="px-5 py-3 text-right tabular-nums">{d.present}</td>
+                                  <td className="px-5 py-3 text-right tabular-nums">{d.late}</td>
+                                  <td className="px-5 py-3 text-right tabular-nums">{d.on_leave}</td>
+                                  <td className="px-5 py-3 text-right tabular-nums font-semibold text-[#111827]">{d.percentage}%</td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                    <div className="lg:col-span-5 bg-white border border-[#E5E7EB] rounded-xl overflow-hidden shadow-xs flex flex-col">
+                      <div className="px-5 py-3.5 border-b border-[#E5E7EB] flex items-center justify-between">
+                        <h2 className="text-sm font-semibold text-[#111827]">
+                          Pending Leave Approvals ({dashboard.management.pending_leave_count})
+                        </h2>
+                        <button
+                          type="button"
+                          onClick={() => setActivePage('leaves')}
+                          className="text-xs font-semibold text-[#2563EB] hover:text-[#1D4ED8]"
+                        >
+                          Open Queue
+                        </button>
+                      </div>
+                      <div className="divide-y divide-[#F1F5F9] flex-1">
+                        {dashboard.management.pending_leaves.length === 0 ? (
+                          <div className="px-5 py-8 text-center text-xs text-[#6B7280]">
+                            No pending leave requests awaiting review.
+                          </div>
+                        ) : (
+                          dashboard.management.pending_leaves.slice(0, 5).map((req) => (
+                            <div key={req.id} className="px-5 py-3 flex items-center justify-between gap-3">
+                              <div className="min-w-0">
+                                <div className="text-sm font-medium text-[#111827] truncate">
+                                  {req.employee_name} · <span className="text-xs text-[#6B7280] tabular-nums">{req.employee_code}</span>
+                                </div>
+                                <div className="text-xs text-[#4B5563] tabular-nums mt-0.5">
+                                  {req.leave_type_name} · {req.start_date} to {req.end_date} ({req.total_days}d)
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => setActivePage('leaves')}
+                                className="px-2.5 py-1 rounded-md border border-[#E5E7EB] bg-[#F9FAFB] hover:bg-[#F1F5F9] text-xs font-medium text-[#374151] shrink-0"
+                              >
+                                Review
+                              </button>
+                            </div>
+                          ))
+                        )}
+                      </div>
                     </div>
                   </div>
                 </>
               ) : (
                 <>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                    <div className="bg-white border border-slate-200 rounded-lg p-4">
-                      <div className="text-xs text-slate-500">Today's Status</div>
-                      <div className="text-lg font-bold text-slate-900 mt-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                    <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 shadow-xs">
+                      <div className="text-xs font-medium text-[#6B7280]">Today's Status</div>
+                      <div className={`text-lg font-bold mt-1 ${STATUS_STYLES[dashboard.personal?.today_record?.status || ''] || 'text-[#111827]'}`}>
                         {dashboard.personal?.today_record?.status_display || 'Not Checked In'}
                       </div>
                     </div>
-                    <div className="bg-white border border-slate-200 rounded-lg p-4">
-                      <div className="text-xs text-slate-500">In / Out</div>
-                      <div className="text-lg font-bold text-slate-900 tabular-nums mt-1">
+                    <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 shadow-xs">
+                      <div className="text-xs font-medium text-[#6B7280]">In / Out</div>
+                      <div className="text-lg font-bold text-[#111827] tabular-nums mt-1">
                         {formatTime(dashboard.personal?.today_record?.check_in_time || null)} /{' '}
                         {formatTime(dashboard.personal?.today_record?.check_out_time || null)}
                       </div>
                     </div>
-                    <div className="bg-white border border-slate-200 rounded-lg p-4">
-                      <div className="text-xs text-slate-500">Assigned Shift</div>
-                      <div className="text-sm font-bold text-slate-900 mt-1">
+                    <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 shadow-xs">
+                      <div className="text-xs font-medium text-[#6B7280]">Assigned Shift</div>
+                      <div className="text-sm font-bold text-[#111827] mt-1">
                         {dashboard.personal?.assigned_shift?.name || 'Unassigned'}
                       </div>
                       {dashboard.personal?.assigned_shift && (
-                        <div className="text-xs text-slate-500 tabular-nums">
+                        <div className="text-xs text-[#6B7280] tabular-nums mt-0.5">
                           {dashboard.personal.assigned_shift.start_time.slice(0, 5)} -{' '}
                           {dashboard.personal.assigned_shift.end_time.slice(0, 5)}
                         </div>
                       )}
                     </div>
-                    <div className="bg-white border border-slate-200 rounded-lg p-4">
-                      <div className="text-xs text-slate-500">Pending Leave Requests</div>
-                      <div className="text-lg font-bold text-slate-900 tabular-nums mt-1">
+                    <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 shadow-xs">
+                      <div className="text-xs font-medium text-[#6B7280]">Pending Leave Requests</div>
+                      <div className="text-lg font-bold text-[#111827] tabular-nums mt-1">
                         {dashboard.personal?.pending_leaves.length ?? 0}
                       </div>
                     </div>
                   </div>
 
-                  <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-                    <div className="px-5 py-3.5 border-b border-slate-200">
-                      <h2 className="text-sm font-semibold text-slate-900">My Recent Attendance</h2>
+                  <div className="bg-white border border-[#E5E7EB] rounded-xl overflow-hidden shadow-xs">
+                    <div className="px-5 py-3.5 border-b border-[#E5E7EB]">
+                      <h2 className="text-sm font-semibold text-[#111827]">My Recent Attendance</h2>
                     </div>
                     <div className="overflow-x-auto">
                       <table className="w-full text-sm">
-                        <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
+                        <thead className="bg-[#F9FAFB] text-xs text-[#6B7280] border-b border-[#E5E7EB]">
                           <tr>
                             <th className="text-left px-5 py-2.5 font-semibold">Date</th>
                             <th className="text-left px-5 py-2.5 font-semibold">In</th>
@@ -1046,16 +1226,16 @@ export default function App() {
                             <th className="text-right px-5 py-2.5 font-semibold">Overtime</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-slate-100">
+                        <tbody className="divide-y divide-[#F1F5F9]">
                           {(!dashboard.personal || dashboard.personal.recent_attendance.length === 0) ? (
                             <tr>
-                              <td colSpan={6} className="px-5 py-6 text-center text-slate-500 text-xs">
+                              <td colSpan={6} className="px-5 py-6 text-center text-[#6B7280] text-xs">
                                 No attendance records yet.
                               </td>
                             </tr>
                           ) : (
                             dashboard.personal.recent_attendance.map((rec) => (
-                              <tr key={rec.id} className="hover:bg-slate-50">
+                              <tr key={rec.id} className="hover:bg-[#F9FAFB]">
                                 <td className="px-5 py-3 tabular-nums">{rec.attendance_date}</td>
                                 <td className="px-5 py-3 tabular-nums">{formatTime(rec.check_in_time)}</td>
                                 <td className="px-5 py-3 tabular-nums">{formatTime(rec.check_out_time)}</td>
@@ -1079,8 +1259,8 @@ export default function App() {
             <div className="space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <h1 className="text-xl font-bold text-slate-900">Employee Directory</h1>
-                  <p className="text-sm text-slate-500 mt-0.5">
+                  <h1 className="text-xl font-bold text-[#111827]">Employee Directory</h1>
+                  <p className="text-sm text-[#6B7280] mt-0.5">
                     {isAdmin
                       ? 'Create employee accounts with auto-generated MW-EMP-XXXX IDs, manage roles, and deactivate records safely.'
                       : 'View employee profiles and update authorized employment details.'}
@@ -1095,7 +1275,7 @@ export default function App() {
                           setEmployeeSubView('list');
                           setCreatedCredentials(null);
                         }}
-                        className="px-3.5 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-sm font-medium text-slate-700"
+                        className="px-3.5 py-2 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F1F5F9] text-sm font-medium text-[#374151]"
                       >
                         Back to Employee List
                       </button>
@@ -1108,7 +1288,7 @@ export default function App() {
                           setCreatedCredentials(null);
                           loadNextEmployeeId();
                         }}
-                        className="flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold"
+                        className="flex items-center gap-2 px-4 py-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold"
                       >
                         <UserPlus className="w-4 h-4" />
                         <span>Create Employee Account</span>
@@ -1120,42 +1300,57 @@ export default function App() {
 
               {/* ADMIN-ONLY: ONE-TIME CREDENTIALS CONFIRMATION */}
               {isAdmin && employeeSubView === 'created' && createdCredentials && (
-                <div className="bg-white border border-emerald-300 rounded-xl p-6 max-w-2xl space-y-5">
-                  <div className="flex items-start justify-between gap-3">
+                <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 max-w-2xl space-y-5 shadow-xs">
+                  <div className="flex items-start gap-3 pb-4 border-b border-[#E5E7EB]">
+                    <div className="w-9 h-9 rounded-lg bg-[#F0FDF4] border border-[#BBF7D0] flex items-center justify-center text-[#15803D] shrink-0">
+                      <CheckCircle2 className="w-5 h-5" />
+                    </div>
                     <div>
-                      <div className="text-xs font-bold uppercase tracking-wider text-emerald-700">
-                        EMPLOYEE ACCOUNT CREATED SUCCESSFULLY
+                      <div className="text-xs font-semibold text-[#15803D]">
+                        Employee Account Provisioned
                       </div>
-                      <h2 className="text-lg font-bold text-slate-900 mt-1">
+                      <h2 className="text-lg font-bold text-[#111827] mt-0.5">
                         One-Time Onboarding Credentials
                       </h2>
-                      <p className="text-xs text-slate-600 mt-1">
-                        Share these credentials securely with the employee. The initial password is hashed in the database and will not be shown again after leaving this view.
+                      <p className="text-xs text-[#4B5563] mt-1">
+                        Deliver these login credentials securely to the employee. The initial password is hashed in MySQL by Django and cannot be viewed again once you leave or close this view.
                       </p>
                     </div>
                   </div>
 
-                  <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                  <div className="bg-[#F9FAFB] border border-[#E5E7EB] rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                     <div>
-                      <div className="text-xs text-slate-500">Employee ID (Auto-Generated)</div>
-                      <div className="font-bold text-slate-900 tabular-nums mt-0.5">{createdCredentials.employee_id}</div>
+                      <div className="text-xs text-[#6B7280]">Employee ID (Auto-Generated)</div>
+                      <div className="font-bold text-[#111827] tabular-nums mt-0.5">{createdCredentials.employee_id}</div>
                     </div>
                     <div>
-                      <div className="text-xs text-slate-500">Assigned Role</div>
-                      <div className="font-semibold text-slate-900 mt-0.5">{createdCredentials.role}</div>
+                      <div className="text-xs text-[#6B7280]">Assigned Role</div>
+                      <div className="font-semibold text-[#111827] mt-0.5">{createdCredentials.role}</div>
                     </div>
                     <div>
-                      <div className="text-xs text-slate-500">Login Email</div>
-                      <div className="font-semibold text-slate-900 mt-0.5">{createdCredentials.email}</div>
+                      <div className="text-xs text-[#6B7280]">Login Email</div>
+                      <div className="font-semibold text-[#111827] mt-0.5 break-all">{createdCredentials.email}</div>
                     </div>
                     <div>
-                      <div className="text-xs text-slate-500">Temporary Initial Password</div>
-                      <div className="font-mono font-bold text-blue-800 mt-0.5">{createdCredentials.initial_password}</div>
+                      <div className="text-xs text-[#6B7280]">Temporary Initial Password</div>
+                      <div className="flex items-center gap-2 mt-0.5">
+                        <span className="font-mono font-bold text-[#2563EB] break-all">
+                          {showCreatedPassword ? createdCredentials.initial_password : '••••••••••••'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setShowCreatedPassword((v) => !v)}
+                          className="p-1 rounded border border-[#E5E7EB] bg-white hover:bg-[#F1F5F9] text-[#4B5563]"
+                          aria-label={showCreatedPassword ? 'Hide password' : 'Show password'}
+                        >
+                          {showCreatedPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                        </button>
+                      </div>
                     </div>
                   </div>
 
-                  <div className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
-                    Employee must change this temporary password immediately upon first login before accessing attendance or leave features.
+                  <div className="text-xs text-[#92400E] bg-[#FFFBEB] border border-[#FDE68A] rounded-lg px-3.5 py-2.5">
+                    Security notice: The user is required to replace this temporary initial password immediately on first sign-in before accessing attendance, QR, or leave tools.
                   </div>
 
                   <div className="flex flex-wrap gap-2">
@@ -1167,7 +1362,7 @@ export default function App() {
                         setCopiedCredentials(true);
                         window.setTimeout(() => setCopiedCredentials(false), 3000);
                       }}
-                      className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold"
+                      className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#111827] hover:bg-[#1F2937] text-white text-sm font-semibold"
                     >
                       {copiedCredentials ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                       <span>{copiedCredentials ? 'Copied Credentials' : 'Copy Credentials'}</span>
@@ -1176,10 +1371,12 @@ export default function App() {
                       type="button"
                       onClick={() => {
                         setCreatedCredentials(null);
+                        setCopiedCredentials(false);
+                        setShowCreatedPassword(true);
                         setEmployeeSubView('create');
                         loadNextEmployeeId();
                       }}
-                      className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold"
+                      className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold"
                     >
                       <Plus className="w-4 h-4" />
                       <span>Create Another Employee</span>
@@ -1188,11 +1385,13 @@ export default function App() {
                       type="button"
                       onClick={() => {
                         setCreatedCredentials(null);
+                        setCopiedCredentials(false);
+                        setShowCreatedPassword(true);
                         setEmployeeSubView('list');
                       }}
-                      className="px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium"
+                      className="px-4 py-2 rounded-lg border border-[#E5E7EB] bg-white hover:bg-[#F1F5F9] text-[#374151] text-sm font-medium"
                     >
-                      Back to Employee List
+                      Done · Back to Employee List
                     </button>
                   </div>
                 </div>
@@ -1200,16 +1399,16 @@ export default function App() {
 
               {/* ADMIN-ONLY: CREATE EMPLOYEE ACCOUNT FORM */}
               {isAdmin && employeeSubView === 'create' && (
-                <div className="bg-white border border-slate-200 rounded-lg p-6">
+                <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 shadow-xs">
                   <div className="mb-4">
-                    <h2 className="text-base font-bold text-slate-900">Create Employee Account</h2>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <h2 className="text-base font-bold text-[#111827]">Create Employee Account</h2>
+                    <p className="text-xs text-[#6B7280] mt-0.5">
                       Creates an employee profile and login account in one transaction. Employee ID is auto-assigned sequentially by Django.
                     </p>
                   </div>
 
                   {departments.length === 0 ? (
-                    <div className="rounded-md bg-amber-50 border border-amber-200 p-4 text-sm text-amber-900">
+                    <div className="rounded-lg bg-[#FFFBEB] border border-[#FDE68A] p-4 text-sm text-[#92400E]">
                       Create at least one Department first before onboarding employees.
                     </div>
                   ) : (
@@ -1225,6 +1424,8 @@ export default function App() {
                             }),
                           });
                           setCreatedCredentials(created.one_time_credentials);
+                          setCopiedCredentials(false);
+                          setShowCreatedPassword(true);
                           setEmployeeSubView('created');
                           setNewEmp({
                             first_name: '',
@@ -1254,7 +1455,7 @@ export default function App() {
                         <input
                           readOnly
                           value={nextEmployeeId}
-                          className="w-full rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-bold tabular-nums text-slate-700"
+                          className="w-full rounded-md border border-[#E5E7EB] bg-slate-50 px-3 py-2 text-sm font-bold tabular-nums text-slate-700"
                         />
                       </div>
                       <div>
@@ -1263,7 +1464,7 @@ export default function App() {
                           required
                           value={newEmp.first_name}
                           onChange={(e) => setNewEmp({ ...newEmp, first_name: e.target.value })}
-                          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                          className="w-full rounded-md border border-[#D1D5DB] px-3 py-2 text-sm"
                         />
                       </div>
                       <div>
@@ -1272,7 +1473,7 @@ export default function App() {
                           required
                           value={newEmp.last_name}
                           onChange={(e) => setNewEmp({ ...newEmp, last_name: e.target.value })}
-                          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                          className="w-full rounded-md border border-[#D1D5DB] px-3 py-2 text-sm"
                         />
                       </div>
                       <div>
@@ -1283,7 +1484,7 @@ export default function App() {
                           placeholder="employee@company.com"
                           value={newEmp.email}
                           onChange={(e) => setNewEmp({ ...newEmp, email: e.target.value })}
-                          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                          className="w-full rounded-md border border-[#D1D5DB] px-3 py-2 text-sm"
                         />
                       </div>
                       <div>
@@ -1295,7 +1496,7 @@ export default function App() {
                           placeholder="Min 8 chars, mixed characters"
                           value={newEmp.password}
                           onChange={(e) => setNewEmp({ ...newEmp, password: e.target.value })}
-                          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                          className="w-full rounded-md border border-[#D1D5DB] px-3 py-2 text-sm"
                         />
                       </div>
                       <div>
@@ -1303,7 +1504,7 @@ export default function App() {
                         <input
                           value={newEmp.phone_number}
                           onChange={(e) => setNewEmp({ ...newEmp, phone_number: e.target.value })}
-                          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                          className="w-full rounded-md border border-[#D1D5DB] px-3 py-2 text-sm"
                         />
                       </div>
                       <div>
@@ -1312,7 +1513,7 @@ export default function App() {
                           required
                           value={newEmp.department}
                           onChange={(e) => setNewEmp({ ...newEmp, department: e.target.value })}
-                          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm bg-white"
+                          className="w-full rounded-md border border-[#D1D5DB] px-3 py-2 text-sm bg-white"
                         >
                           {departments.map((d) => (
                             <option key={d.id} value={d.id}>
@@ -1328,7 +1529,7 @@ export default function App() {
                           placeholder="e.g. Software Engineer"
                           value={newEmp.designation}
                           onChange={(e) => setNewEmp({ ...newEmp, designation: e.target.value })}
-                          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                          className="w-full rounded-md border border-[#D1D5DB] px-3 py-2 text-sm"
                         />
                       </div>
                       <div>
@@ -1338,7 +1539,7 @@ export default function App() {
                           required
                           value={newEmp.date_of_joining}
                           onChange={(e) => setNewEmp({ ...newEmp, date_of_joining: e.target.value })}
-                          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                          className="w-full rounded-md border border-[#D1D5DB] px-3 py-2 text-sm"
                         />
                       </div>
                       <div>
@@ -1346,7 +1547,7 @@ export default function App() {
                         <select
                           value={newEmp.employment_status}
                           onChange={(e) => setNewEmp({ ...newEmp, employment_status: e.target.value })}
-                          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm bg-white"
+                          className="w-full rounded-md border border-[#D1D5DB] px-3 py-2 text-sm bg-white"
                         >
                           <option value="ACTIVE">Active</option>
                           <option value="ON_LEAVE">On Leave</option>
@@ -1359,7 +1560,7 @@ export default function App() {
                         <select
                           value={newEmp.assigned_role}
                           onChange={(e) => setNewEmp({ ...newEmp, assigned_role: e.target.value })}
-                          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm bg-white"
+                          className="w-full rounded-md border border-[#D1D5DB] px-3 py-2 text-sm bg-white"
                         >
                           <option value="EMPLOYEE">Employee</option>
                           <option value="HR_MANAGER">HR Manager</option>
@@ -1370,7 +1571,7 @@ export default function App() {
                         <input
                           value={newEmp.emergency_contact}
                           onChange={(e) => setNewEmp({ ...newEmp, emergency_contact: e.target.value })}
-                          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                          className="w-full rounded-md border border-[#D1D5DB] px-3 py-2 text-sm"
                         />
                       </div>
                       <div className="md:col-span-3">
@@ -1378,20 +1579,20 @@ export default function App() {
                         <input
                           value={newEmp.address}
                           onChange={(e) => setNewEmp({ ...newEmp, address: e.target.value })}
-                          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                          className="w-full rounded-md border border-[#D1D5DB] px-3 py-2 text-sm"
                         />
                       </div>
                       <div className="md:col-span-3 flex items-center gap-3 pt-2">
                         <button
                           type="submit"
-                          className="px-5 py-2.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold"
+                          className="px-5 py-2.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold"
                         >
                           Create Employee Account
                         </button>
                         <button
                           type="button"
                           onClick={() => setEmployeeSubView('list')}
-                          className="px-4 py-2.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 text-sm font-medium"
+                          className="px-4 py-2.5 rounded-lg border border-[#E5E7EB] text-[#374151] hover:bg-[#F9FAFB] text-sm font-medium"
                         >
                           Cancel
                         </button>
@@ -1403,18 +1604,18 @@ export default function App() {
 
               {/* EMPLOYEE DIRECTORY TABLE */}
               {employeeSubView === 'list' && (
-                <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-                  <div className="p-4 border-b border-slate-200 flex flex-wrap gap-3">
+                <div className="bg-white border border-[#E5E7EB] rounded-xl overflow-hidden shadow-xs">
+                  <div className="p-4 border-b border-[#E5E7EB] flex flex-wrap gap-3">
                     <input
                       placeholder="Search ID, name, email, designation..."
                       value={empSearch}
                       onChange={(e) => setEmpSearch(e.target.value)}
-                      className="rounded-md border border-slate-300 px-3 py-1.5 text-sm flex-1 min-w-[200px]"
+                      className="rounded-md border border-[#D1D5DB] px-3 py-1.5 text-sm flex-1 min-w-[200px]"
                     />
                     <select
                       value={empDeptFilter}
                       onChange={(e) => setEmpDeptFilter(e.target.value)}
-                      className="rounded-md border border-slate-300 px-3 py-1.5 text-sm bg-white"
+                      className="rounded-md border border-[#D1D5DB] px-3 py-1.5 text-sm bg-white"
                     >
                       <option value="">All Departments</option>
                       {departments.map((d) => (
@@ -1426,7 +1627,7 @@ export default function App() {
                     <select
                       value={empStatusFilter}
                       onChange={(e) => setEmpStatusFilter(e.target.value)}
-                      className="rounded-md border border-slate-300 px-3 py-1.5 text-sm bg-white"
+                      className="rounded-md border border-[#D1D5DB] px-3 py-1.5 text-sm bg-white"
                     >
                       <option value="">All Statuses</option>
                       <option value="ACTIVE">Active</option>
@@ -1438,7 +1639,7 @@ export default function App() {
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
-                      <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
+                      <thead className="bg-[#F9FAFB] text-xs text-[#6B7280] border-b border-[#E5E7EB]">
                         <tr>
                           <th className="text-left px-5 py-2.5 font-semibold">Employee ID</th>
                           <th className="text-left px-5 py-2.5 font-semibold">Employee</th>
@@ -1459,9 +1660,9 @@ export default function App() {
                         ) : (
                           filteredEmployees.map((emp) => (
                             <tr key={emp.id} className="hover:bg-slate-50">
-                              <td className="px-5 py-3 tabular-nums font-bold text-slate-900">{emp.employee_id}</td>
+                              <td className="px-5 py-3 tabular-nums font-bold text-[#111827]">{emp.employee_id}</td>
                               <td className="px-5 py-3">
-                                <div className="font-medium text-slate-900">{emp.full_name}</div>
+                                <div className="font-medium text-[#111827]">{emp.full_name}</div>
                                 <div className="text-xs text-slate-500">{emp.email}</div>
                               </td>
                               <td className="px-5 py-3">{emp.department_name}</td>
@@ -1474,7 +1675,7 @@ export default function App() {
                                 <button
                                   type="button"
                                   onClick={() => setEditingEmployee(emp)}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-200 text-slate-700 hover:bg-slate-100 text-xs font-medium"
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#E5E7EB] text-slate-700 hover:bg-slate-100 text-xs font-medium"
                                 >
                                   <Pencil className="w-3 h-3" />
                                   <span>Edit</span>
@@ -1509,9 +1710,9 @@ export default function App() {
               {/* EDIT EMPLOYEE MODAL */}
               {editingEmployee && (
                 <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
-                  <div className="bg-white border border-slate-200 rounded-xl w-full max-w-lg p-6 space-y-4">
+                  <div className="bg-white border border-[#E5E7EB] rounded-xl w-full max-w-lg p-6 space-y-4">
                     <div className="flex items-center justify-between">
-                      <h3 className="text-base font-bold text-slate-900">
+                      <h3 className="text-base font-bold text-[#111827]">
                         Edit Employee · {editingEmployee.employee_id}
                       </h3>
                       <button type="button" onClick={() => setEditingEmployee(null)} className="text-slate-400 hover:text-slate-600">
@@ -1555,7 +1756,7 @@ export default function App() {
                           required
                           value={editingEmployee.first_name}
                           onChange={(e) => setEditingEmployee({ ...editingEmployee, first_name: e.target.value })}
-                          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                          className="w-full rounded-md border border-[#D1D5DB] px-3 py-2 text-sm"
                         />
                       </div>
                       <div>
@@ -1564,7 +1765,7 @@ export default function App() {
                           required
                           value={editingEmployee.last_name}
                           onChange={(e) => setEditingEmployee({ ...editingEmployee, last_name: e.target.value })}
-                          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                          className="w-full rounded-md border border-[#D1D5DB] px-3 py-2 text-sm"
                         />
                       </div>
                       <div className="col-span-2">
@@ -1574,7 +1775,7 @@ export default function App() {
                           required
                           value={editingEmployee.email}
                           onChange={(e) => setEditingEmployee({ ...editingEmployee, email: e.target.value })}
-                          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                          className="w-full rounded-md border border-[#D1D5DB] px-3 py-2 text-sm"
                         />
                       </div>
                       <div>
@@ -1582,7 +1783,7 @@ export default function App() {
                         <select
                           value={editingEmployee.department}
                           onChange={(e) => setEditingEmployee({ ...editingEmployee, department: Number(e.target.value) })}
-                          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm bg-white"
+                          className="w-full rounded-md border border-[#D1D5DB] px-3 py-2 text-sm bg-white"
                         >
                           {departments.map((d) => (
                             <option key={d.id} value={d.id}>
@@ -1597,7 +1798,7 @@ export default function App() {
                           required
                           value={editingEmployee.designation}
                           onChange={(e) => setEditingEmployee({ ...editingEmployee, designation: e.target.value })}
-                          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                          className="w-full rounded-md border border-[#D1D5DB] px-3 py-2 text-sm"
                         />
                       </div>
                       <div>
@@ -1610,7 +1811,7 @@ export default function App() {
                               employment_status: e.target.value as Employee['employment_status'],
                             })
                           }
-                          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm bg-white"
+                          className="w-full rounded-md border border-[#D1D5DB] px-3 py-2 text-sm bg-white"
                         >
                           <option value="ACTIVE">Active</option>
                           <option value="ON_LEAVE">On Leave</option>
@@ -1630,17 +1831,17 @@ export default function App() {
                               assigned_role: e.target.value as Employee['assigned_role'],
                             })
                           }
-                          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm bg-white disabled:bg-slate-100"
+                          className="w-full rounded-md border border-[#D1D5DB] px-3 py-2 text-sm bg-white disabled:bg-slate-100"
                         >
                           <option value="EMPLOYEE">Employee</option>
                           <option value="HR_MANAGER">HR Manager</option>
                         </select>
                       </div>
                       <div className="col-span-2 flex justify-end gap-2 pt-2">
-                        <button type="button" onClick={() => setEditingEmployee(null)} className="px-3 py-1.5 rounded-md border border-slate-200 text-sm">
+                        <button type="button" onClick={() => setEditingEmployee(null)} className="px-3 py-1.5 rounded-md border border-[#E5E7EB] text-sm">
                           Cancel
                         </button>
-                        <button type="submit" className="px-4 py-1.5 rounded-md bg-blue-700 text-white text-sm font-semibold">
+                        <button type="submit" className="px-4 py-1.5 rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold">
                           Save Changes
                         </button>
                       </div>
@@ -1655,12 +1856,12 @@ export default function App() {
           {activePage === 'departments' && isManagement && (
             <div className="space-y-6">
               <div>
-                <h1 className="text-xl font-bold text-slate-900">Department Management</h1>
+                <h1 className="text-xl font-bold text-[#111827]">Department Management</h1>
                 <p className="text-sm text-slate-500 mt-0.5">Manage organizational departments, unique codes, and active employee counts.</p>
               </div>
               {isAdmin && (
-                <div className="bg-white border border-slate-200 rounded-lg p-5">
-                  <h2 className="text-sm font-semibold text-slate-900 mb-3">
+                <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-xs p-5">
+                  <h2 className="text-sm font-semibold text-[#111827] mb-3">
                     {newDept.id ? 'Edit Department' : 'Create Department'}
                   </h2>
                   <form
@@ -1693,30 +1894,30 @@ export default function App() {
                       placeholder="Department Name"
                       value={newDept.name}
                       onChange={(e) => setNewDept({ ...newDept, name: e.target.value })}
-                      className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+                      className="rounded-md border border-[#D1D5DB] px-3 py-2 text-sm"
                     />
                     <input
                       required
                       placeholder="Code (e.g. ENG)"
                       value={newDept.code}
                       onChange={(e) => setNewDept({ ...newDept, code: e.target.value })}
-                      className="rounded-md border border-slate-300 px-3 py-2 text-sm uppercase"
+                      className="rounded-md border border-[#D1D5DB] px-3 py-2 text-sm uppercase"
                     />
                     <input
                       placeholder="Description"
                       value={newDept.description}
                       onChange={(e) => setNewDept({ ...newDept, description: e.target.value })}
-                      className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+                      className="rounded-md border border-[#D1D5DB] px-3 py-2 text-sm"
                     />
                     <div className="flex gap-2">
-                      <button type="submit" className="flex-1 rounded-md bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold px-4 py-2">
+                      <button type="submit" className="flex-1 rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold px-4 py-2">
                         {newDept.id ? 'Save' : 'Create Department'}
                       </button>
                       {newDept.id && (
                         <button
                           type="button"
                           onClick={() => setNewDept({ id: null, name: '', code: '', description: '' })}
-                          className="rounded-md border border-slate-200 px-3 py-2 text-sm"
+                          className="rounded-md border border-[#E5E7EB] px-3 py-2 text-sm"
                         >
                           Cancel
                         </button>
@@ -1725,9 +1926,9 @@ export default function App() {
                   </form>
                 </div>
               )}
-              <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+              <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-xs overflow-hidden">
                 <table className="w-full text-sm">
-                  <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
+                  <thead className="bg-[#F9FAFB] text-xs text-[#6B7280] border-b border-[#E5E7EB]">
                     <tr>
                       <th className="text-left px-5 py-2.5 font-semibold">Code</th>
                       <th className="text-left px-5 py-2.5 font-semibold">Department</th>
@@ -1736,10 +1937,10 @@ export default function App() {
                       {isAdmin && <th className="text-right px-5 py-2.5 font-semibold">Action</th>}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-[#F1F5F9]">
                     {departments.length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="px-5 py-6 text-center text-slate-500 text-xs">
+                        <td colSpan={isAdmin ? 5 : 4} className="px-5 py-6 text-center text-[#64748B] text-xs">
                           No departments created yet.
                         </td>
                       </tr>
@@ -1747,7 +1948,7 @@ export default function App() {
                       departments.map((d) => (
                         <tr key={d.id} className="hover:bg-slate-50">
                           <td className="px-5 py-3 tabular-nums font-bold">{d.code}</td>
-                          <td className="px-5 py-3 font-medium text-slate-900">{d.name}</td>
+                          <td className="px-5 py-3 font-medium text-[#111827]">{d.name}</td>
                           <td className="px-5 py-3 text-slate-600">{d.description || '-'}</td>
                           <td className="px-5 py-3 text-right tabular-nums">{d.employee_count}</td>
                           {isAdmin && (
@@ -1755,7 +1956,7 @@ export default function App() {
                               <button
                                 type="button"
                                 onClick={() => setNewDept({ id: d.id, name: d.name, code: d.code, description: d.description })}
-                                className="px-2.5 py-1 rounded border border-slate-200 text-xs font-medium hover:bg-slate-100"
+                                className="px-2.5 py-1 rounded border border-[#E5E7EB] text-xs font-medium hover:bg-slate-100"
                               >
                                 Edit
                               </button>
@@ -1774,12 +1975,12 @@ export default function App() {
           {activePage === 'shifts' && (
             <div className="space-y-6">
               <div>
-                <h1 className="text-xl font-bold text-slate-900">Work Shifts & Assignments</h1>
+                <h1 className="text-xl font-bold text-[#111827]">Work Shifts & Assignments</h1>
                 <p className="text-sm text-slate-500 mt-0.5">Supports overnight shifts and prevents overlapping active shift assignments.</p>
               </div>
               {isAdmin && (
-                <div className="bg-white border border-slate-200 rounded-lg p-5">
-                  <h2 className="text-sm font-semibold text-slate-900 mb-3">
+                <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-xs p-5">
+                  <h2 className="text-sm font-semibold text-[#111827] mb-3">
                     {newShift.id ? 'Edit Shift' : 'Create Shift'}
                   </h2>
                   <form
@@ -1814,21 +2015,21 @@ export default function App() {
                       placeholder="Shift Name"
                       value={newShift.name}
                       onChange={(e) => setNewShift({ ...newShift, name: e.target.value })}
-                      className="col-span-2 rounded-md border border-slate-300 px-3 py-2 text-sm"
+                      className="col-span-2 rounded-md border border-[#D1D5DB] px-3 py-2 text-sm"
                     />
                     <input
                       type="time"
                       required
                       value={newShift.start_time}
                       onChange={(e) => setNewShift({ ...newShift, start_time: e.target.value })}
-                      className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+                      className="rounded-md border border-[#D1D5DB] px-3 py-2 text-sm"
                     />
                     <input
                       type="time"
                       required
                       value={newShift.end_time}
                       onChange={(e) => setNewShift({ ...newShift, end_time: e.target.value })}
-                      className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+                      className="rounded-md border border-[#D1D5DB] px-3 py-2 text-sm"
                     />
                     <input
                       type="number"
@@ -1836,7 +2037,7 @@ export default function App() {
                       placeholder="Break (m)"
                       value={newShift.break_duration_minutes}
                       onChange={(e) => setNewShift({ ...newShift, break_duration_minutes: e.target.value })}
-                      className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+                      className="rounded-md border border-[#D1D5DB] px-3 py-2 text-sm"
                     />
                     <input
                       type="number"
@@ -1844,18 +2045,18 @@ export default function App() {
                       placeholder="Grace (m)"
                       value={newShift.grace_period_minutes}
                       onChange={(e) => setNewShift({ ...newShift, grace_period_minutes: e.target.value })}
-                      className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+                      className="rounded-md border border-[#D1D5DB] px-3 py-2 text-sm"
                     />
-                    <button type="submit" className="rounded-md bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold px-4 py-2">
+                    <button type="submit" className="rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold px-4 py-2">
                       {newShift.id ? 'Save' : 'Add Shift'}
                     </button>
                   </form>
                 </div>
               )}
 
-              <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+              <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-xs overflow-hidden">
                 <table className="w-full text-sm">
-                  <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
+                  <thead className="bg-[#F9FAFB] text-xs text-[#6B7280] border-b border-[#E5E7EB]">
                     <tr>
                       <th className="text-left px-5 py-2.5 font-semibold">Shift Name</th>
                       <th className="text-left px-5 py-2.5 font-semibold">Window</th>
@@ -1865,17 +2066,17 @@ export default function App() {
                       {isAdmin && <th className="text-right px-5 py-2.5 font-semibold">Action</th>}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-[#F1F5F9]">
                     {shifts.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="px-5 py-6 text-center text-slate-500 text-xs">
+                        <td colSpan={isAdmin ? 6 : 5} className="px-5 py-6 text-center text-[#64748B] text-xs">
                           No shifts configured yet.
                         </td>
                       </tr>
                     ) : (
                       shifts.map((s) => (
                         <tr key={s.id}>
-                          <td className="px-5 py-3 font-medium text-slate-900">
+                          <td className="px-5 py-3 font-medium text-[#111827]">
                             {s.name} {s.is_overnight ? <span className="text-xs text-blue-700">(Overnight)</span> : null}
                           </td>
                           <td className="px-5 py-3 tabular-nums">
@@ -1898,7 +2099,7 @@ export default function App() {
                                     grace_period_minutes: String(s.grace_period_minutes),
                                   })
                                 }
-                                className="px-2.5 py-1 rounded border border-slate-200 text-xs font-medium hover:bg-slate-100"
+                                className="px-2.5 py-1 rounded border border-[#E5E7EB] text-xs font-medium hover:bg-slate-100"
                               >
                                 Edit
                               </button>
@@ -1912,8 +2113,8 @@ export default function App() {
               </div>
 
               {isManagement && (
-                <div className="bg-white border border-slate-200 rounded-lg p-5">
-                  <h2 className="text-sm font-semibold text-slate-900 mb-3">Assign Shift to Employee</h2>
+                <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-xs p-5">
+                  <h2 className="text-sm font-semibold text-[#111827] mb-3">Assign Shift to Employee</h2>
                   <form
                     onSubmit={async (e) => {
                       e.preventDefault();
@@ -1940,7 +2141,7 @@ export default function App() {
                       required
                       value={newAssign.employee}
                       onChange={(e) => setNewAssign({ ...newAssign, employee: e.target.value })}
-                      className="rounded-md border border-slate-300 px-3 py-2 text-sm bg-white"
+                      className="rounded-md border border-[#D1D5DB] px-3 py-2 text-sm bg-white"
                     >
                       <option value="">Select Employee</option>
                       {employees.map((emp) => (
@@ -1953,7 +2154,7 @@ export default function App() {
                       required
                       value={newAssign.shift}
                       onChange={(e) => setNewAssign({ ...newAssign, shift: e.target.value })}
-                      className="rounded-md border border-slate-300 px-3 py-2 text-sm bg-white"
+                      className="rounded-md border border-[#D1D5DB] px-3 py-2 text-sm bg-white"
                     >
                       <option value="">Select Shift</option>
                       {shifts.map((s) => (
@@ -1967,25 +2168,25 @@ export default function App() {
                       required
                       value={newAssign.start_date}
                       onChange={(e) => setNewAssign({ ...newAssign, start_date: e.target.value })}
-                      className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+                      className="rounded-md border border-[#D1D5DB] px-3 py-2 text-sm"
                     />
                     <input
                       type="date"
                       value={newAssign.end_date}
                       onChange={(e) => setNewAssign({ ...newAssign, end_date: e.target.value })}
-                      className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+                      className="rounded-md border border-[#D1D5DB] px-3 py-2 text-sm"
                     />
-                    <button type="submit" className="rounded-md bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold px-4 py-2">
+                    <button type="submit" className="rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold px-4 py-2">
                       Assign Shift
                     </button>
                   </form>
                 </div>
               )}
 
-              <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-                <div className="px-5 py-3 border-b border-slate-200 text-sm font-semibold text-slate-900">Shift Assignments</div>
+              <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-xs overflow-hidden">
+                <div className="px-5 py-3 border-b border-[#E5E7EB] text-sm font-semibold text-[#111827]">Shift Assignments</div>
                 <table className="w-full text-sm">
-                  <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
+                  <thead className="bg-[#F9FAFB] text-xs text-[#6B7280] border-b border-[#E5E7EB]">
                     <tr>
                       <th className="text-left px-5 py-2.5 font-semibold">Employee</th>
                       <th className="text-left px-5 py-2.5 font-semibold">Shift</th>
@@ -1995,10 +2196,10 @@ export default function App() {
                       {isManagement && <th className="text-right px-5 py-2.5 font-semibold">Action</th>}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-[#F1F5F9]">
                     {shiftAssignments.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="px-5 py-6 text-center text-slate-500 text-xs">
+                        <td colSpan={isManagement ? 6 : 5} className="px-5 py-6 text-center text-[#64748B] text-xs">
                           No shift assignments found.
                         </td>
                       </tr>
@@ -2047,7 +2248,7 @@ export default function App() {
             <div className="space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <h1 className="text-xl font-bold text-slate-900">Attendance & Biometric Punches</h1>
+                  <h1 className="text-xl font-bold text-[#111827]">Attendance & Biometric Punches</h1>
                   <p className="text-sm text-slate-500 mt-0.5">
                     Server-timestamped check-in/out, shift grace evaluation, and audit-logged admin corrections.
                   </p>
@@ -2065,7 +2266,7 @@ export default function App() {
                           notify((err as Error).message, true);
                         }
                       }}
-                      className="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold"
+                      className="px-4 py-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold"
                     >
                       Check In
                     </button>
@@ -2088,12 +2289,12 @@ export default function App() {
                 )}
               </div>
 
-              <div className="bg-white border border-slate-200 rounded-lg p-4 space-y-3">
+              <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-xs p-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div className="flex items-start gap-3">
                     <Fingerprint className="w-5 h-5 text-slate-600 mt-0.5 shrink-0" />
                     <div>
-                      <div className="text-sm font-semibold text-slate-900">
+                      <div className="text-sm font-semibold text-[#111827]">
                         Biometric Terminal Integration · Development Simulation
                       </div>
                       <div className="text-xs text-slate-500 mt-0.5">
@@ -2106,7 +2307,7 @@ export default function App() {
                       <select
                         value={selectedBioDeviceId}
                         onChange={(e) => setSelectedBioDeviceId(e.target.value)}
-                        className="rounded-md border border-slate-300 px-2.5 py-1.5 text-xs bg-white"
+                        className="rounded-md border border-[#D1D5DB] px-2.5 py-1.5 text-xs bg-white"
                       >
                         {biometricDevices.map((dev) => (
                           <option key={dev.id} value={dev.id}>
@@ -2128,7 +2329,7 @@ export default function App() {
                             notify((err as Error).message, true);
                           }
                         }}
-                        className="px-3 py-1.5 rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 whitespace-nowrap"
+                        className="px-3 py-1.5 rounded-md border border-[#D1D5DB] bg-white hover:bg-slate-50 text-xs font-semibold text-slate-800 whitespace-nowrap"
                       >
                         Simulate Biometric Punch
                       </button>
@@ -2146,20 +2347,20 @@ export default function App() {
                 )}
               </div>
 
-              <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-                <div className="px-5 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
-                  <span className="text-sm font-semibold text-slate-900">Attendance Records</span>
+              <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-xs overflow-hidden">
+                <div className="px-5 py-3 border-b border-[#E5E7EB] flex flex-wrap items-center justify-between gap-3">
+                  <span className="text-sm font-semibold text-[#111827]">Attendance Records</span>
                   <div className="flex items-center gap-2">
                     <input
                       type="date"
                       value={attDateFilter}
                       onChange={(e) => setAttDateFilter(e.target.value)}
-                      className="rounded-md border border-slate-300 px-2.5 py-1.5 text-xs bg-white"
+                      className="rounded-md border border-[#D1D5DB] px-2.5 py-1.5 text-xs bg-white"
                     />
                     <select
                       value={attStatusFilter}
                       onChange={(e) => setAttStatusFilter(e.target.value)}
-                      className="rounded-md border border-slate-300 px-3 py-1.5 text-xs bg-white"
+                      className="rounded-md border border-[#D1D5DB] px-3 py-1.5 text-xs bg-white"
                     >
                       <option value="">All Statuses</option>
                       <option value="PRESENT">Present</option>
@@ -2172,7 +2373,7 @@ export default function App() {
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
-                    <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
+                    <thead className="bg-[#F9FAFB] text-xs text-[#6B7280] border-b border-[#E5E7EB]">
                       <tr>
                         <th className="text-left px-4 py-2.5 font-semibold">Date</th>
                         <th className="text-left px-4 py-2.5 font-semibold">Employee</th>
@@ -2186,10 +2387,10 @@ export default function App() {
                         {isAdmin && <th className="text-right px-4 py-2.5 font-semibold">Action</th>}
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-[#F1F5F9]">
                       {filteredAttendance.length === 0 ? (
                         <tr>
-                          <td colSpan={10} className="px-5 py-6 text-center text-slate-500 text-xs">
+                          <td colSpan={isAdmin ? 10 : 9} className="px-5 py-6 text-center text-[#64748B] text-xs">
                             No attendance records found.
                           </td>
                         </tr>
@@ -2197,7 +2398,7 @@ export default function App() {
                         filteredAttendance.map((rec) => (
                           <tr key={rec.id} className="hover:bg-slate-50">
                             <td className="px-4 py-3 tabular-nums">{rec.attendance_date}</td>
-                            <td className="px-4 py-3 font-medium text-slate-900">
+                            <td className="px-4 py-3 font-medium text-[#111827]">
                               {rec.employee_name}
                               <div className="text-xs text-slate-500 tabular-nums">{rec.employee_code}</div>
                             </td>
@@ -2218,7 +2419,7 @@ export default function App() {
                                     setCorrectReason('');
                                     setCorrectNotes(rec.notes || '');
                                   }}
-                                  className="px-2.5 py-1 rounded border border-slate-200 text-xs font-medium hover:bg-slate-100"
+                                  className="px-2.5 py-1 rounded border border-[#E5E7EB] text-xs font-medium hover:bg-slate-100"
                                 >
                                   Correct
                                 </button>
@@ -2234,8 +2435,8 @@ export default function App() {
 
               {correctModalRecord && (
                 <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
-                  <div className="bg-white border border-slate-200 rounded-xl w-full max-w-md p-6 space-y-4">
-                    <h3 className="text-base font-bold text-slate-900">Audit-Logged Attendance Correction</h3>
+                  <div className="bg-white border border-[#E5E7EB] rounded-xl w-full max-w-md p-6 space-y-4">
+                    <h3 className="text-base font-bold text-[#111827]">Audit-Logged Attendance Correction</h3>
                     <div className="text-xs text-slate-500">
                       {correctModalRecord.employee_code} · {correctModalRecord.attendance_date}
                     </div>
@@ -2244,7 +2445,7 @@ export default function App() {
                       <select
                         value={correctStatus}
                         onChange={(e) => setCorrectStatus(e.target.value as AttendanceRecord['status'])}
-                        className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm bg-white"
+                        className="w-full rounded-md border border-[#D1D5DB] px-3 py-2 text-sm bg-white"
                       >
                         <option value="PRESENT">Present</option>
                         <option value="LATE">Late</option>
@@ -2260,7 +2461,7 @@ export default function App() {
                         required
                         value={correctReason}
                         onChange={(e) => setCorrectReason(e.target.value)}
-                        className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                        className="w-full rounded-md border border-[#D1D5DB] px-3 py-2 text-sm"
                         placeholder="Provide justification for audit trail..."
                       />
                     </div>
@@ -2269,14 +2470,14 @@ export default function App() {
                       <input
                         value={correctNotes}
                         onChange={(e) => setCorrectNotes(e.target.value)}
-                        className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                        className="w-full rounded-md border border-[#D1D5DB] px-3 py-2 text-sm"
                       />
                     </div>
                     <div className="flex justify-end gap-2">
                       <button
                         type="button"
                         onClick={() => setCorrectModalRecord(null)}
-                        className="px-3 py-1.5 rounded-md border border-slate-200 text-sm"
+                        className="px-3 py-1.5 rounded-md border border-[#E5E7EB] text-sm"
                       >
                         Cancel
                       </button>
@@ -2299,7 +2500,7 @@ export default function App() {
                             notify((err as Error).message, true);
                           }
                         }}
-                        className="px-4 py-1.5 rounded-md bg-blue-700 text-white text-sm font-semibold"
+                        className="px-4 py-1.5 rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold"
                       >
                         Save Correction
                       </button>
@@ -2314,20 +2515,20 @@ export default function App() {
           {activePage === 'qr' && (
             <div className="space-y-6">
               <div>
-                <h1 className="text-xl font-bold text-slate-900">QR Code Attendance Pass & Verifier</h1>
+                <h1 className="text-xl font-bold text-[#111827]">QR Code Attendance Pass & Verifier</h1>
                 <p className="text-sm text-slate-500 mt-0.5">
                   Django TimestampSigner single-use tokens expire after 120 seconds and block token replay.
                 </p>
               </div>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="bg-white border border-slate-200 rounded-lg p-6 space-y-4">
+                <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-xs p-6 space-y-4">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-semibold text-slate-900">Generate Signed QR Pass</h2>
+                    <h2 className="text-sm font-semibold text-[#111827]">Generate Signed QR Pass</h2>
                     {currentEmployee && (
                       <button
                         type="button"
                         onClick={handleGenerateQr}
-                        className="px-3 py-1.5 rounded-md bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold"
+                        className="px-3 py-1.5 rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold"
                       >
                         Generate New QR
                       </button>
@@ -2342,7 +2543,7 @@ export default function App() {
                       <img
                         src={qrBundle.qr_image_data_uri}
                         alt="Signed Attendance QR Code"
-                        className="w-48 h-48 border border-slate-200 rounded-lg p-2 bg-white"
+                        className="w-48 h-48 border border-[#E5E7EB] rounded-lg p-2 bg-white"
                       />
                       <div className="text-xs text-slate-500 tabular-nums">
                         {qrBundle.employee_id} · Valid for {qrBundle.expires_in_seconds}s · Single-use
@@ -2350,7 +2551,7 @@ export default function App() {
                       <input
                         readOnly
                         value={qrBundle.token}
-                        className="w-full rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs tabular-nums"
+                        className="w-full rounded-md border border-[#E5E7EB] bg-slate-50 px-3 py-2 text-xs tabular-nums"
                       />
                     </div>
                   ) : (
@@ -2360,14 +2561,14 @@ export default function App() {
                   )}
                 </div>
 
-                <div className="bg-white border border-slate-200 rounded-lg p-6 space-y-4">
-                  <h2 className="text-sm font-semibold text-slate-900">Validate & Process QR Token</h2>
+                <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-xs p-6 space-y-4">
+                  <h2 className="text-sm font-semibold text-[#111827]">Validate & Process QR Token</h2>
                   <textarea
                     rows={4}
                     value={qrVerifyToken}
                     onChange={(e) => setQrVerifyToken(e.target.value)}
                     placeholder="Paste signed QR token..."
-                    className="w-full rounded-md border border-slate-300 px-3 py-2 text-xs tabular-nums"
+                    className="w-full rounded-md border border-[#D1D5DB] px-3 py-2 text-xs tabular-nums"
                   />
                   <div className="flex flex-wrap gap-2">
                     <button
@@ -2385,7 +2586,7 @@ export default function App() {
                           notify((err as Error).message, true);
                         }
                       }}
-                      className="px-4 py-2 rounded-md bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold"
+                      className="px-4 py-2 rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold"
                     >
                       Verify QR Token
                     </button>
@@ -2393,7 +2594,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setQrVerifyToken(qrBundle.token)}
-                        className="px-4 py-2 rounded-md border border-slate-200 text-sm text-slate-700 hover:bg-slate-50"
+                        className="px-4 py-2 rounded-md border border-[#E5E7EB] text-sm text-slate-700 hover:bg-slate-50"
                       >
                         Use Current Token
                       </button>
@@ -2408,7 +2609,7 @@ export default function App() {
           {activePage === 'leaves' && (
             <div className="space-y-6">
               <div>
-                <h1 className="text-xl font-bold text-slate-900">Leave Management</h1>
+                <h1 className="text-xl font-bold text-[#111827]">Leave Management</h1>
                 <p className="text-sm text-slate-500 mt-0.5">
                   Overlap validation, holiday exclusion, balance deduction, and automatic attendance sync on approval.
                 </p>
@@ -2417,8 +2618,8 @@ export default function App() {
                 <div className="lg:col-span-4 space-y-4">
                   {currentEmployee && (
                     <>
-                      <div className="bg-white border border-slate-200 rounded-lg p-5">
-                        <h2 className="text-sm font-semibold text-slate-900 mb-3">Apply for Leave</h2>
+                      <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-xs p-5">
+                        <h2 className="text-sm font-semibold text-[#111827] mb-3">Apply for Leave</h2>
                         <form
                           onSubmit={async (e) => {
                             e.preventDefault();
@@ -2455,7 +2656,7 @@ export default function App() {
                             required
                             value={newLeave.leave_type}
                             onChange={(e) => setNewLeave({ ...newLeave, leave_type: e.target.value })}
-                            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm bg-white"
+                            className="w-full rounded-md border border-[#D1D5DB] px-3 py-2 text-sm bg-white"
                           >
                             {leaveTypes.map((lt) => (
                               <option key={lt.id} value={lt.id}>
@@ -2469,14 +2670,14 @@ export default function App() {
                               required
                               value={newLeave.start_date}
                               onChange={(e) => setNewLeave({ ...newLeave, start_date: e.target.value })}
-                              className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+                              className="rounded-md border border-[#D1D5DB] px-3 py-2 text-sm"
                             />
                             <input
                               type="date"
                               required
                               value={newLeave.end_date}
                               onChange={(e) => setNewLeave({ ...newLeave, end_date: e.target.value })}
-                              className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+                              className="rounded-md border border-[#D1D5DB] px-3 py-2 text-sm"
                             />
                           </div>
                           <textarea
@@ -2485,7 +2686,7 @@ export default function App() {
                             placeholder="Reason for leave..."
                             value={newLeave.reason}
                             onChange={(e) => setNewLeave({ ...newLeave, reason: e.target.value })}
-                            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                            className="w-full rounded-md border border-[#D1D5DB] px-3 py-2 text-sm"
                           />
                           <div>
                             <label className="block text-xs text-slate-500 mb-1">Supporting Document (optional)</label>
@@ -2495,16 +2696,16 @@ export default function App() {
                               className="w-full text-xs text-slate-600"
                             />
                           </div>
-                          <button type="submit" className="w-full py-2 rounded-md bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold">
+                          <button type="submit" className="w-full py-2 rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold">
                             Submit Leave Request
                           </button>
                         </form>
                       </div>
 
-                      <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-                        <div className="px-4 py-3 border-b border-slate-200 text-sm font-semibold text-slate-900">My Leave Balances</div>
+                      <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-xs overflow-hidden">
+                        <div className="px-4 py-3 border-b border-[#E5E7EB] text-sm font-semibold text-[#111827]">My Leave Balances</div>
                         <table className="w-full text-sm">
-                          <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
+                          <thead className="bg-[#F9FAFB] text-xs text-[#6B7280] border-b border-[#E5E7EB]">
                             <tr>
                               <th className="text-left px-4 py-2">Type</th>
                               <th className="text-right px-4 py-2">Used</th>
@@ -2526,8 +2727,8 @@ export default function App() {
                   )}
 
                   {isAdmin && (
-                    <div className="bg-white border border-slate-200 rounded-lg p-5">
-                      <h2 className="text-sm font-semibold text-slate-900 mb-3">Add Leave Type</h2>
+                    <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-xs p-5">
+                      <h2 className="text-sm font-semibold text-[#111827] mb-3">Add Leave Type</h2>
                       <form
                         onSubmit={async (e) => {
                           e.preventDefault();
@@ -2550,7 +2751,7 @@ export default function App() {
                           placeholder="Name (e.g. Annual Leave)"
                           value={newLeaveType.name}
                           onChange={(e) => setNewLeaveType({ ...newLeaveType, name: e.target.value })}
-                          className="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+                          className="w-full rounded-md border border-[#D1D5DB] px-3 py-1.5 text-sm"
                         />
                         <div className="grid grid-cols-2 gap-2">
                           <input
@@ -2558,7 +2759,7 @@ export default function App() {
                             placeholder="Code (AL)"
                             value={newLeaveType.code}
                             onChange={(e) => setNewLeaveType({ ...newLeaveType, code: e.target.value })}
-                            className="rounded-md border border-slate-300 px-3 py-1.5 text-sm uppercase"
+                            className="rounded-md border border-[#D1D5DB] px-3 py-1.5 text-sm uppercase"
                           />
                           <input
                             type="number"
@@ -2567,10 +2768,10 @@ export default function App() {
                             placeholder="Annual Days"
                             value={newLeaveType.default_annual_days}
                             onChange={(e) => setNewLeaveType({ ...newLeaveType, default_annual_days: e.target.value })}
-                            className="rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+                            className="rounded-md border border-[#D1D5DB] px-3 py-1.5 text-sm"
                           />
                         </div>
-                        <button type="submit" className="w-full py-1.5 rounded-md border border-slate-300 hover:bg-slate-50 text-xs font-semibold">
+                        <button type="submit" className="w-full py-1.5 rounded-md border border-[#D1D5DB] hover:bg-slate-50 text-xs font-semibold">
                           Save Leave Type
                         </button>
                       </form>
@@ -2578,13 +2779,13 @@ export default function App() {
                   )}
                 </div>
 
-                <div className="lg:col-span-8 bg-white border border-slate-200 rounded-lg overflow-hidden">
-                  <div className="px-5 py-3.5 border-b border-slate-200 text-sm font-semibold text-slate-900">
+                <div className="lg:col-span-8 bg-white border border-[#E5E7EB] rounded-xl shadow-xs overflow-hidden">
+                  <div className="px-5 py-3.5 border-b border-[#E5E7EB] text-sm font-semibold text-[#111827]">
                     {isManagement ? 'Organization Leave Queue' : 'My Leave Applications'}
                   </div>
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
-                      <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
+                      <thead className="bg-[#F9FAFB] text-xs text-[#6B7280] border-b border-[#E5E7EB]">
                         <tr>
                           <th className="text-left px-4 py-2.5">Employee</th>
                           <th className="text-left px-4 py-2.5">Type</th>
@@ -2668,7 +2869,7 @@ export default function App() {
                                           notify((err as Error).message, true);
                                         }
                                       }}
-                                      className="px-2.5 py-1 rounded border border-slate-200 text-slate-700 text-xs font-medium hover:bg-slate-50"
+                                      className="px-2.5 py-1 rounded border border-[#E5E7EB] text-slate-700 text-xs font-medium hover:bg-slate-50"
                                     >
                                       Cancel
                                     </button>
@@ -2690,7 +2891,7 @@ export default function App() {
             <div className="space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <h1 className="text-xl font-bold text-slate-900">Attendance Analytics & Reports</h1>
+                  <h1 className="text-xl font-bold text-[#111827]">Attendance Analytics & Reports</h1>
                   <p className="text-sm text-slate-500 mt-0.5">
                     Server-computed attendance summaries with real PDF (ReportLab) and Excel (OpenPyXL) exports.
                   </p>
@@ -2699,7 +2900,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => handleExportReport('pdf')}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-200 bg-white text-sm font-medium hover:bg-slate-50 text-slate-800"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#E5E7EB] bg-white text-sm font-medium hover:bg-slate-50 text-slate-800"
                   >
                     <FileDown className="w-4 h-4 text-rose-700" />
                     <span>Export PDF</span>
@@ -2707,7 +2908,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => handleExportReport('excel')}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-200 bg-white text-sm font-medium hover:bg-slate-50 text-slate-800"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#E5E7EB] bg-white text-sm font-medium hover:bg-slate-50 text-slate-800"
                   >
                     <FileSpreadsheet className="w-4 h-4 text-emerald-700" />
                     <span>Export Excel</span>
@@ -2715,7 +2916,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => window.print()}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-200 bg-white text-sm font-medium hover:bg-slate-50"
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-[#E5E7EB] bg-white text-sm font-medium hover:bg-slate-50"
                   >
                     <Printer className="w-4 h-4 text-slate-600" />
                     <span>Print</span>
@@ -2723,11 +2924,11 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="bg-white border border-slate-200 rounded-lg p-4 grid grid-cols-1 sm:grid-cols-5 gap-3 no-print">
+              <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-xs p-4 grid grid-cols-1 sm:grid-cols-5 gap-3 no-print">
                 <select
                   value={reportFilters.report_type}
                   onChange={(e) => setReportFilters({ ...reportFilters, report_type: e.target.value })}
-                  className="rounded-md border border-slate-300 px-3 py-1.5 text-sm bg-white"
+                  className="rounded-md border border-[#D1D5DB] px-3 py-1.5 text-sm bg-white"
                 >
                   <option value="DAILY">Daily</option>
                   <option value="WEEKLY">Weekly</option>
@@ -2738,19 +2939,19 @@ export default function App() {
                   type="date"
                   value={reportFilters.start_date}
                   onChange={(e) => setReportFilters({ ...reportFilters, start_date: e.target.value })}
-                  className="rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+                  className="rounded-md border border-[#D1D5DB] px-3 py-1.5 text-sm"
                 />
                 <input
                   type="date"
                   value={reportFilters.end_date}
                   onChange={(e) => setReportFilters({ ...reportFilters, end_date: e.target.value })}
-                  className="rounded-md border border-slate-300 px-3 py-1.5 text-sm"
+                  className="rounded-md border border-[#D1D5DB] px-3 py-1.5 text-sm"
                 />
                 {isManagement && (
                   <select
                     value={reportFilters.department}
                     onChange={(e) => setReportFilters({ ...reportFilters, department: e.target.value })}
-                    className="rounded-md border border-slate-300 px-3 py-1.5 text-sm bg-white"
+                    className="rounded-md border border-[#D1D5DB] px-3 py-1.5 text-sm bg-white"
                   >
                     <option value="">All Departments</option>
                     {departments.map((d) => (
@@ -2764,7 +2965,7 @@ export default function App() {
                   <select
                     value={reportFilters.employee}
                     onChange={(e) => setReportFilters({ ...reportFilters, employee: e.target.value })}
-                    className="rounded-md border border-slate-300 px-3 py-1.5 text-sm bg-white"
+                    className="rounded-md border border-[#D1D5DB] px-3 py-1.5 text-sm bg-white"
                   >
                     <option value="">All Employees</option>
                     {employees.map((emp) => (
@@ -2776,48 +2977,52 @@ export default function App() {
                 )}
               </div>
 
-              {reportSummary && (
+              {!reportSummary ? (
+                <div className="bg-white border border-[#E5E7EB] rounded-xl p-8 text-center text-sm text-[#6B7280] shadow-xs">
+                  Loading attendance analytics and summary report...
+                </div>
+              ) : (
                 <>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div className="bg-white border border-slate-200 rounded-lg p-4">
-                      <div className="text-xs text-slate-500">Total Records</div>
-                      <div className="text-2xl font-bold tabular-nums mt-1">{reportSummary.summary.total_days_logged}</div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+                    <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 shadow-xs">
+                      <div className="text-xs font-medium text-[#6B7280]">Total Records</div>
+                      <div className="text-2xl font-bold text-[#111827] tabular-nums mt-1">{reportSummary.summary.total_days_logged}</div>
                     </div>
-                    <div className="bg-white border border-slate-200 rounded-lg p-4">
-                      <div className="text-xs text-slate-500">Present</div>
-                      <div className="text-2xl font-bold text-emerald-700 tabular-nums mt-1">{reportSummary.summary.present_count}</div>
+                    <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 shadow-xs">
+                      <div className="text-xs font-medium text-[#6B7280]">Present</div>
+                      <div className="text-2xl font-bold text-[#15803D] tabular-nums mt-1">{reportSummary.summary.present_count}</div>
                     </div>
-                    <div className="bg-white border border-slate-200 rounded-lg p-4">
-                      <div className="text-xs text-slate-500">Late Arrivals</div>
-                      <div className="text-2xl font-bold text-amber-700 tabular-nums mt-1">{reportSummary.summary.late_count}</div>
+                    <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 shadow-xs">
+                      <div className="text-xs font-medium text-[#6B7280]">Late Arrivals</div>
+                      <div className="text-2xl font-bold text-[#B45309] tabular-nums mt-1">{reportSummary.summary.late_count}</div>
                     </div>
-                    <div className="bg-white border border-slate-200 rounded-lg p-4">
-                      <div className="text-xs text-slate-500">Total Overtime</div>
-                      <div className="text-2xl font-bold tabular-nums mt-1">
+                    <div className="bg-white border border-[#E5E7EB] rounded-xl p-4 shadow-xs">
+                      <div className="text-xs font-medium text-[#6B7280]">Total Overtime</div>
+                      <div className="text-2xl font-bold text-[#111827] tabular-nums mt-1">
                         {Number(reportSummary.summary.total_overtime_hours || 0).toFixed(2)}h
                       </div>
                     </div>
                   </div>
 
                   {reportSummary.daily_stats.length > 0 && (
-                    <div className="bg-white border border-slate-200 rounded-lg p-5">
-                      <h2 className="text-sm font-semibold text-slate-900 mb-3">
+                    <div className="bg-white border border-[#E5E7EB] rounded-xl p-5 shadow-xs">
+                      <h2 className="text-sm font-semibold text-[#111827] mb-3">
                         Daily Attendance Breakdown ({reportSummary.start_date} to {reportSummary.end_date})
                       </h2>
                       <AttendanceChart
                         labels={reportSummary.daily_stats.map((d) => d.attendance_date.slice(5))}
                         datasets={[
-                          { label: 'Present', data: reportSummary.daily_stats.map((d) => d.present), backgroundColor: '#1d4ed8' },
-                          { label: 'Late', data: reportSummary.daily_stats.map((d) => d.late), backgroundColor: '#d97706' },
-                          { label: 'On Leave', data: reportSummary.daily_stats.map((d) => d.on_leave), backgroundColor: '#0ea5e9' },
+                          { label: 'Present', data: reportSummary.daily_stats.map((d) => d.present), backgroundColor: '#2563EB' },
+                          { label: 'Late', data: reportSummary.daily_stats.map((d) => d.late), backgroundColor: '#D97706' },
+                          { label: 'On Leave', data: reportSummary.daily_stats.map((d) => d.on_leave), backgroundColor: '#64748B' },
                         ]}
                       />
                     </div>
                   )}
 
-                  <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+                  <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-xs overflow-hidden">
                     <table className="w-full text-sm">
-                      <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
+                      <thead className="bg-[#F9FAFB] text-xs text-[#6B7280] border-b border-[#E5E7EB]">
                         <tr>
                           <th className="text-left px-4 py-2.5">Date</th>
                           <th className="text-left px-4 py-2.5">Employee</th>
@@ -2858,11 +3063,11 @@ export default function App() {
           {activePage === 'holidays' && (
             <div className="space-y-6">
               <div>
-                <h1 className="text-xl font-bold text-slate-900">Holiday Calendar</h1>
+                <h1 className="text-xl font-bold text-[#111827]">Holiday Calendar</h1>
                 <p className="text-sm text-slate-500 mt-0.5">Company holidays excluded from leave duration and daily absence calculations.</p>
               </div>
               {isAdmin && (
-                <div className="bg-white border border-slate-200 rounded-lg p-5">
+                <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-xs p-5">
                   <form
                     onSubmit={async (e) => {
                       e.preventDefault();
@@ -2882,20 +3087,20 @@ export default function App() {
                       placeholder="Holiday Name"
                       value={newHoliday.name}
                       onChange={(e) => setNewHoliday({ ...newHoliday, name: e.target.value })}
-                      className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+                      className="rounded-md border border-[#D1D5DB] px-3 py-2 text-sm"
                     />
                     <input
                       type="date"
                       required
                       value={newHoliday.date}
                       onChange={(e) => setNewHoliday({ ...newHoliday, date: e.target.value })}
-                      className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+                      className="rounded-md border border-[#D1D5DB] px-3 py-2 text-sm"
                     />
                     <input
                       placeholder="Description"
                       value={newHoliday.description}
                       onChange={(e) => setNewHoliday({ ...newHoliday, description: e.target.value })}
-                      className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+                      className="rounded-md border border-[#D1D5DB] px-3 py-2 text-sm"
                     />
                     <label className="flex items-center gap-2 text-sm">
                       <input
@@ -2905,15 +3110,15 @@ export default function App() {
                       />
                       <span>Recurring Annual</span>
                     </label>
-                    <button type="submit" className="rounded-md bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold px-4 py-2">
+                    <button type="submit" className="rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold px-4 py-2">
                       Add Holiday
                     </button>
                   </form>
                 </div>
               )}
-              <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+              <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-xs overflow-hidden">
                 <table className="w-full text-sm">
-                  <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
+                  <thead className="bg-[#F9FAFB] text-xs text-[#6B7280] border-b border-[#E5E7EB]">
                     <tr>
                       <th className="text-left px-5 py-2.5">Date</th>
                       <th className="text-left px-5 py-2.5">Holiday</th>
@@ -2922,10 +3127,10 @@ export default function App() {
                       {isAdmin && <th className="text-right px-5 py-2.5">Action</th>}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-[#F1F5F9]">
                     {holidays.length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="px-5 py-6 text-center text-slate-500 text-xs">
+                        <td colSpan={isAdmin ? 5 : 4} className="px-5 py-6 text-center text-[#64748B] text-xs">
                           No holidays configured yet.
                         </td>
                       </tr>
@@ -2970,7 +3175,7 @@ export default function App() {
             <div className="space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h1 className="text-xl font-bold text-slate-900">Notifications</h1>
+                  <h1 className="text-xl font-bold text-[#111827]">Notifications</h1>
                   <p className="text-sm text-slate-500 mt-0.5">Attendance confirmations, leave updates, and organization announcements.</p>
                 </div>
                 {unreadCount > 0 && (
@@ -2981,14 +3186,14 @@ export default function App() {
                       notify('All notifications marked as read.');
                       loadWorkspaceData();
                     }}
-                    className="px-3 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700"
+                    className="px-3 py-1.5 rounded-md border border-[#E5E7EB] bg-white hover:bg-slate-50 text-xs font-medium text-slate-700"
                   >
                     Mark All Read
                   </button>
                 )}
               </div>
               {isAdmin && (
-                <div className="bg-white border border-slate-200 rounded-lg p-5">
+                <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-xs p-5">
                   <form
                     onSubmit={async (e) => {
                       e.preventDefault();
@@ -3011,29 +3216,29 @@ export default function App() {
                       placeholder="Announcement Title"
                       value={broadcastForm.title}
                       onChange={(e) => setBroadcastForm({ ...broadcastForm, title: e.target.value })}
-                      className="rounded-md border border-slate-300 px-3 py-2 text-sm"
+                      className="rounded-md border border-[#D1D5DB] px-3 py-2 text-sm"
                     />
                     <input
                       required
                       placeholder="Message..."
                       value={broadcastForm.message}
                       onChange={(e) => setBroadcastForm({ ...broadcastForm, message: e.target.value })}
-                      className="md:col-span-2 rounded-md border border-slate-300 px-3 py-2 text-sm"
+                      className="md:col-span-2 rounded-md border border-[#D1D5DB] px-3 py-2 text-sm"
                     />
-                    <button type="submit" className="rounded-md bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold px-4 py-2">
+                    <button type="submit" className="rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold px-4 py-2">
                       Broadcast
                     </button>
                   </form>
                 </div>
               )}
-              <div className="bg-white border border-slate-200 rounded-lg divide-y divide-slate-100">
+              <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-xs divide-y divide-slate-100">
                 {notifications.length === 0 ? (
                   <div className="p-6 text-center text-xs text-slate-500">No notifications yet.</div>
                 ) : (
                   notifications.map((n) => (
                     <div key={n.id} className={`p-4 flex items-start justify-between gap-4 ${n.is_read ? 'bg-white' : 'bg-blue-50/40'}`}>
                       <div>
-                        <div className="text-sm font-semibold text-slate-900">
+                        <div className="text-sm font-semibold text-[#111827]">
                           {n.title} <span className="text-xs font-normal text-slate-500">· {n.category_display}</span>
                         </div>
                         <div className="text-sm text-slate-600 mt-0.5">{n.message}</div>
@@ -3046,7 +3251,7 @@ export default function App() {
                             await apiRequest(`/api/v1/notifications/api/${n.id}/read/`, { method: 'POST', body: '{}' });
                             loadWorkspaceData();
                           }}
-                          className="px-3 py-1 rounded border border-slate-200 text-xs font-medium hover:bg-slate-50 shrink-0"
+                          className="px-3 py-1 rounded border border-[#E5E7EB] text-xs font-medium hover:bg-slate-50 shrink-0"
                         >
                           Mark Read
                         </button>
@@ -3062,12 +3267,12 @@ export default function App() {
           {activePage === 'audit' && isAdmin && (
             <div className="space-y-6">
               <div>
-                <h1 className="text-xl font-bold text-slate-900">System Audit Logs</h1>
+                <h1 className="text-xl font-bold text-[#111827]">System Audit Logs</h1>
                 <p className="text-sm text-slate-500 mt-0.5">Immutable trail of authentication, employee provisioning, attendance corrections, and approvals.</p>
               </div>
-              <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+              <div className="bg-white border border-[#E5E7EB] rounded-xl shadow-xs overflow-hidden">
                 <table className="w-full text-sm">
-                  <thead className="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
+                  <thead className="bg-[#F9FAFB] text-xs text-[#6B7280] border-b border-[#E5E7EB]">
                     <tr>
                       <th className="text-left px-4 py-2.5">Timestamp</th>
                       <th className="text-left px-4 py-2.5">Actor</th>
@@ -3076,18 +3281,26 @@ export default function App() {
                       <th className="text-left px-4 py-2.5">Description</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {auditLogs.map((log) => (
-                      <tr key={log.id}>
-                        <td className="px-4 py-2.5 tabular-nums text-xs">{formatDateTime(log.created_at)}</td>
-                        <td className="px-4 py-2.5 font-medium">{log.actor_username}</td>
-                        <td className="px-4 py-2.5 tabular-nums text-xs">{log.action}</td>
-                        <td className="px-4 py-2.5 text-xs">
-                          {log.target_model} {log.target_id ? `#${log.target_id}` : ''}
+                  <tbody className="divide-y divide-[#F1F5F9]">
+                    {auditLogs.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="px-4 py-6 text-center text-[#64748B] text-xs">
+                          No audit log events recorded yet.
                         </td>
-                        <td className="px-4 py-2.5 text-slate-600">{log.description}</td>
                       </tr>
-                    ))}
+                    ) : (
+                      auditLogs.map((log) => (
+                        <tr key={log.id}>
+                          <td className="px-4 py-2.5 tabular-nums text-xs">{formatDateTime(log.created_at)}</td>
+                          <td className="px-4 py-2.5 font-medium">{log.actor_username}</td>
+                          <td className="px-4 py-2.5 tabular-nums text-xs">{log.action}</td>
+                          <td className="px-4 py-2.5 text-xs">
+                            {log.target_model} {log.target_id ? `#${log.target_id}` : ''}
+                          </td>
+                          <td className="px-4 py-2.5 text-[#475569]">{log.description}</td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -3098,50 +3311,50 @@ export default function App() {
           {activePage === 'settings' && (
             <div className="space-y-6">
               <div>
-                <h1 className="text-xl font-bold text-slate-900">Account & Security Settings</h1>
-                <p className="text-sm text-slate-500 mt-0.5">Update your password or permitted personal contact details.</p>
+                <h1 className="text-xl font-bold text-[#111827]">Account & Security Settings</h1>
+                <p className="text-sm text-[#6B7280] mt-0.5">Update your password, contact details, or Admin workspace dataset.</p>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="bg-white border border-slate-200 rounded-lg p-6">
-                  <h2 className="text-sm font-semibold text-slate-900 mb-4">Change Password</h2>
+                <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 shadow-xs">
+                  <h2 className="text-sm font-semibold text-[#111827] mb-4">Change Password</h2>
                   <form onSubmit={handleChangePasswordSubmit} className="space-y-3">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">Current Password</label>
+                      <label className="block text-xs font-semibold text-[#374151] mb-1">Current Password</label>
                       <input
                         type="password"
                         required
                         value={pwForm.current_password}
                         onChange={(e) => setPwForm({ ...pwForm, current_password: e.target.value })}
-                        className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                        className="w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">New Password</label>
+                      <label className="block text-xs font-semibold text-[#374151] mb-1">New Password</label>
                       <input
                         type="password"
                         required
                         minLength={8}
                         value={pwForm.new_password}
                         onChange={(e) => setPwForm({ ...pwForm, new_password: e.target.value })}
-                        className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                        className="w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">Confirm New Password</label>
+                      <label className="block text-xs font-semibold text-[#374151] mb-1">Confirm New Password</label>
                       <input
                         type="password"
                         required
                         minLength={8}
                         value={pwForm.confirm_password}
                         onChange={(e) => setPwForm({ ...pwForm, confirm_password: e.target.value })}
-                        className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                        className="w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
                       />
                     </div>
                     <button
                       type="submit"
                       disabled={pwSubmitting}
-                      className="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold"
+                      className="px-4 py-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold"
                     >
                       {pwSubmitting ? 'Updating...' : 'Update Password'}
                     </button>
@@ -3149,8 +3362,8 @@ export default function App() {
                 </div>
 
                 {currentEmployee && (
-                  <div className="bg-white border border-slate-200 rounded-lg p-6">
-                    <h2 className="text-sm font-semibold text-slate-900 mb-4">
+                  <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 shadow-xs">
+                    <h2 className="text-sm font-semibold text-[#111827] mb-4">
                       Personal Profile ({currentEmployee.employee_id})
                     </h2>
                     <form
@@ -3170,32 +3383,90 @@ export default function App() {
                       className="space-y-3"
                     >
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">Phone Number</label>
+                        <label className="block text-xs font-semibold text-[#374151] mb-1">Phone Number</label>
                         <input
                           value={selfProfileForm.phone_number}
                           onChange={(e) => setSelfProfileForm({ ...selfProfileForm, phone_number: e.target.value })}
-                          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                          className="w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">Emergency Contact</label>
+                        <label className="block text-xs font-semibold text-[#374151] mb-1">Emergency Contact</label>
                         <input
                           value={selfProfileForm.emergency_contact}
                           onChange={(e) => setSelfProfileForm({ ...selfProfileForm, emergency_contact: e.target.value })}
-                          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                          className="w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-slate-700 mb-1">Address</label>
+                        <label className="block text-xs font-semibold text-[#374151] mb-1">Address</label>
                         <textarea
                           rows={2}
                           value={selfProfileForm.address}
                           onChange={(e) => setSelfProfileForm({ ...selfProfileForm, address: e.target.value })}
-                          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                          className="w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
                         />
                       </div>
-                      <button type="submit" className="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">
+                      <button type="submit" className="px-4 py-2 rounded-lg bg-[#111827] hover:bg-[#1F2937] text-white text-sm font-semibold">
                         Save Personal Info
+                      </button>
+                    </form>
+                  </div>
+                )}
+
+                {isAdmin && (
+                  <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 shadow-xs lg:col-span-2">
+                    <h2 className="text-sm font-semibold text-[#111827] mb-1">
+                      Initialize Demo Roles & Enterprise Dataset
+                    </h2>
+                    <p className="text-xs text-[#6B7280] mb-4">
+                      Safely populates missing departments, shifts, HR managers, employees, leave records, and attendance history in MySQL without overwriting existing accounts.
+                    </p>
+                    <form
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        setDemoSeeding(true);
+                        try {
+                          const res = await apiRequest<{
+                            message: string;
+                            counts: { departments: number; employees: number; attendance_records: number; leave_requests: number };
+                          }>('/api/v1/core/api/seed-demo/', {
+                            method: 'POST',
+                            body: JSON.stringify({ demo_password: demoSeedPassword }),
+                          });
+                          setDemoSeedPassword('');
+                          notify(
+                            `${res.message} (${res.counts.departments} depts, ${res.counts.employees} employees, ${res.counts.attendance_records} attendance rows).`
+                          );
+                          loadWorkspaceData();
+                        } catch (err) {
+                          notify((err as Error).message, true);
+                        } finally {
+                          setDemoSeeding(false);
+                        }
+                      }}
+                      className="flex flex-wrap items-end gap-3"
+                    >
+                      <div className="flex-1 min-w-[240px]">
+                        <label className="block text-xs font-semibold text-[#374151] mb-1">
+                          Password for Newly Created Demo Accounts
+                        </label>
+                        <input
+                          type="password"
+                          required
+                          minLength={8}
+                          placeholder="Min 8 chars, mixed letters/numbers"
+                          value={demoSeedPassword}
+                          onChange={(e) => setDemoSeedPassword(e.target.value)}
+                          className="w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
+                        />
+                      </div>
+                      <button
+                        type="submit"
+                        disabled={demoSeeding}
+                        className="px-4 py-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-60 text-white text-sm font-semibold"
+                      >
+                        {demoSeeding ? 'Initializing Dataset...' : 'Sync Demo Roles & Dataset'}
                       </button>
                     </form>
                   </div>

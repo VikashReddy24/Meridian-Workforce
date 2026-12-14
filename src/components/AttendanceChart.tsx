@@ -39,8 +39,9 @@ export function AttendanceChart({ labels, datasets, horizontal = false, maxValue
         labels,
         datasets: datasets.map((ds) => ({
           ...ds,
-          borderRadius: 4,
-          maxBarThickness: 28,
+          borderRadius: 5,
+          borderSkipped: false,
+          maxBarThickness: 26,
         })),
       },
       options: {
@@ -51,17 +52,63 @@ export function AttendanceChart({ labels, datasets, horizontal = false, maxValue
           legend: {
             position: 'top',
             align: 'end',
-            labels: { boxWidth: 10, font: { size: 11 } },
+            labels: {
+              boxWidth: 10,
+              boxHeight: 10,
+              useBorderRadius: true,
+              borderRadius: 2,
+              color: '#4B5563',
+              font: {
+                size: 11,
+                family: '"DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+                weight: 500,
+              },
+            },
+          },
+          tooltip: {
+            backgroundColor: '#111827',
+            titleColor: '#F9FAFB',
+            bodyColor: '#E5E7EB',
+            borderColor: '#374151',
+            borderWidth: 1,
+            padding: 10,
+            cornerRadius: 8,
+            titleFont: {
+              family: '"Plus Jakarta Sans", sans-serif',
+              size: 12,
+              weight: 600,
+            },
+            bodyFont: {
+              family: '"JetBrains Mono", monospace',
+              size: 11,
+            },
           },
         },
         scales: {
           x: {
-            grid: { display: horizontal },
+            grid: {
+              display: horizontal,
+              color: '#E5E7EB',
+            },
+            border: { color: '#E5E7EB' },
+            ticks: {
+              color: '#6B7280',
+              font: { family: '"JetBrains Mono", monospace', size: 11 },
+            },
             ...(horizontal && maxValue !== undefined ? { min: 0, max: maxValue } : {}),
           },
           y: {
             beginAtZero: true,
-            ticks: { precision: 0 },
+            grid: {
+              display: !horizontal,
+              color: '#E5E7EB',
+            },
+            border: { color: '#E5E7EB' },
+            ticks: {
+              precision: 0,
+              color: '#6B7280',
+              font: { family: '"JetBrains Mono", monospace', size: 11 },
+            },
             ...(!horizontal && maxValue !== undefined ? { min: 0, max: maxValue } : {}),
           },
         },

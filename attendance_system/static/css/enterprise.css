@@ -1,11 +1,17 @@
 :root {
-  --mw-bg: #f8fafc;
+  /* 60-30-10 Light Theme Palette */
+  --mw-bg: #f4f6f9;
   --mw-surface: #ffffff;
-  --mw-border: #e2e8f0;
-  --mw-text: #0f172a;
-  --mw-muted: #64748b;
-  --mw-primary: #1d4ed8;
-  --mw-primary-hover: #1e40af;
+  --mw-surface-subtle: #f9fafb;
+  --mw-surface-muted: #f1f5f9;
+  --mw-border: #e5e7eb;
+  --mw-border-strong: #d1d5db;
+  --mw-text: #111827;
+  --mw-text-secondary: #4b5563;
+  --mw-muted: #6b7280;
+  --mw-primary: #2563eb;
+  --mw-primary-hover: #1d4ed8;
+  --mw-primary-tint: #eff6ff;
   --mw-sidebar-width: 260px;
 }
 
@@ -14,11 +20,13 @@ body {
   background-color: var(--mw-bg);
   color: var(--mw-text);
   margin: 0;
+  -webkit-font-smoothing: antialiased;
 }
 
 h1, h2, h3, h4, h5, h6, .brand-title {
-  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   letter-spacing: -0.015em;
+  color: var(--mw-text);
 }
 
 .tabular-nums {
@@ -29,6 +37,7 @@ h1, h2, h3, h4, h5, h6, .brand-title {
 .app-shell {
   display: flex;
   min-height: 100vh;
+  background-color: var(--mw-bg);
 }
 
 .app-sidebar {
@@ -51,6 +60,7 @@ h1, h2, h3, h4, h5, h6, .brand-title {
   min-width: 0;
   display: flex;
   flex-direction: column;
+  background-color: var(--mw-bg);
 }
 
 .app-topbar {
@@ -72,20 +82,20 @@ h1, h2, h3, h4, h5, h6, .brand-title {
   gap: 0.75rem;
   padding: 0.6rem 0.9rem;
   border-radius: 0.5rem;
-  color: #334155;
+  color: var(--mw-text-secondary);
   text-decoration: none;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   font-weight: 500;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .sidebar-nav-link:hover {
-  background-color: #f1f5f9;
+  background-color: var(--mw-surface-muted);
   color: var(--mw-text);
 }
 
 .sidebar-nav-link.active {
-  background-color: #eff6ff;
+  background-color: var(--mw-primary-tint);
   color: var(--mw-primary);
   font-weight: 600;
 }
@@ -100,6 +110,7 @@ h1, h2, h3, h4, h5, h6, .brand-title {
   font-size: 1.75rem;
   font-weight: 700;
   line-height: 1.2;
+  color: var(--mw-text);
 }
 
 .status-text {
@@ -110,7 +121,7 @@ h1, h2, h3, h4, h5, h6, .brand-title {
 .status-present { color: #15803d; }
 .status-late { color: #b45309; }
 .status-absent { color: #b91c1c; }
-.status-on_leave { color: #1d4ed8; }
+.status-on_leave { color: #2563eb; }
 .status-half_day { color: #0369a1; }
 
 .table-enterprise th {
@@ -119,14 +130,25 @@ h1, h2, h3, h4, h5, h6, .brand-title {
   color: var(--mw-muted);
   border-bottom: 1px solid var(--mw-border);
   padding: 0.75rem 1rem;
-  background: #f8fafc;
+  background: var(--mw-surface-subtle);
 }
 
 .table-enterprise td {
   padding: 0.75rem 1rem;
   vertical-align: middle;
   font-size: 0.875rem;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--mw-surface-muted);
+}
+
+.btn-primary {
+  background-color: var(--mw-primary);
+  border-color: var(--mw-primary);
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+  background-color: var(--mw-primary-hover);
+  border-color: var(--mw-primary-hover);
 }
 
 @media (max-width: 991.98px) {

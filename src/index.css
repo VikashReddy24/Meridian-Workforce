@@ -1,16 +1,43 @@
 @import "tailwindcss";
 
+:root {
+  /* 60-30-10 Light Theme Palette Tokens */
+  --mw-canvas: #f4f6f9;        /* 60% Soft Neutral Light Canvas */
+  --mw-surface: #ffffff;       /* 30% Elevated Card / Sidebar / Topbar Surface */
+  --mw-surface-subtle: #f9fafb;/* 30% Table Headers & Inset Blocks */
+  --mw-surface-muted: #f1f5f9; /* 30% Hover Tracks */
+  --mw-border: #e5e7eb;        /* 30% Hairline Structural Borders */
+  --mw-border-strong: #d1d5db; /* 30% Form Input Borders */
+  --mw-ink: #111827;           /* 30% Primary Headings & Numerals */
+  --mw-ink-secondary: #4b5563; /* 30% Secondary Copy */
+  --mw-ink-muted: #6b7280;     /* 30% Captions & Labels */
+  --mw-accent: #2563eb;        /* 10% Concentrated Cobalt Brand Accent */
+  --mw-accent-hover: #1d4ed8;
+  --mw-accent-tint: #eff6ff;
+  --mw-accent-border: #bfdbfe;
+  --mw-success: #15803d;
+  --mw-warning: #b45309;
+  --mw-danger: #b91c1c;
+}
+
 @layer base {
+  html,
   body {
     font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: var(--mw-canvas);
+    color: var(--mw-ink);
     -webkit-font-smoothing: antialiased;
   }
 
-  h1, h2, h3, h4, h5, h6 {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
     font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     letter-spacing: -0.015em;
+    color: var(--mw-ink);
   }
 }
 
@@ -20,7 +47,9 @@
 }
 
 @media print {
-  aside, header, .no-print {
+  aside,
+  header,
+  .no-print {
     display: none !important;
   }
   main {

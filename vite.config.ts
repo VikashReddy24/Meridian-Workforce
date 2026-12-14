@@ -47,15 +47,15 @@ export default defineConfig(({mode}) => {
         ? {
             '/api': {
               target: djangoDevTarget,
-              changeOrigin: false,
+              changeOrigin: !/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(djangoDevTarget),
             },
             '/media': {
               target: djangoDevTarget,
-              changeOrigin: false,
+              changeOrigin: !/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(djangoDevTarget),
             },
             '/reports/export': {
               target: djangoDevTarget,
-              changeOrigin: false,
+              changeOrigin: !/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(djangoDevTarget),
             },
           }
         : undefined,

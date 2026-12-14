@@ -2,10 +2,13 @@ import json
 from datetime import timedelta
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
+from django.core.management import call_command
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from rest_framework import generics, permissions
+from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from accounts.models import CustomUser
@@ -335,3 +338,40 @@ class AuditLogListAPI(generics.ListAPIView):
     serializer_class = AuditLogSerializer
     permission_classes = [IsAdmin]
 
+
+class SeedDemoDataAPI(APIView):
+    permission_classes = [IsAdmin]
+
+    def post(self, request):
+        demo_password = (request.data.get("demo_password") or "").strip()
+        if not demo_password:
+            return Response(
+                {"detail": "Provide a demo_password (minimum 8 characters) to assign to newly created demo accounts."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            validate_password(demo_password)
+        except ValidationError as exc:
+            return Response({"detail": " ".join(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
+
+        call_command("seed_demo_data", password=demo_password)
+        record_audit_log(
+            actor=request.user,
+            action="DEMO_DATASET_SEEDED_API",
+            target_model="Workspace",
+            target_id="seed_demo_data",
+            description="Triggered non-destructive demo role and attendance dataset initialization via Admin API.",
+            request=request,
+        )
+        return Response(
+            {
+                "message": "Demo roles, departments, shifts, leaves, and attendance records synchronized safely.",
+                "counts": {
+                    "departments": Department.objects.count(),
+                    "employees": Employee.objects.count(),
+                    "attendance_records": Attendance.objects.count(),
+                    "leave_requests": LeaveRequest.objects.count(),
+                },
+            },
+            status=status.HTTP_200_OK,
+        )

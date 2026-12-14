@@ -24,6 +24,16 @@ from .services import (
 )
 
 
+def _parse_iso_datetime(value: str) -> datetime:
+    normalized = value.strip()
+    if normalized.endswith("Z"):
+        normalized = normalized[:-1] + "+00:00"
+    parsed = datetime.fromisoformat(normalized)
+    if timezone.is_naive(parsed):
+        return timezone.make_aware(parsed, timezone.get_current_timezone())
+    return parsed
+
+
 @login_required
 def attendance_list_view(request):
     qs = Attendance.objects.select_related("employee", "employee__department", "shift", "corrected_by")
@@ -104,10 +114,9 @@ def attendance_correct_view(request, pk):
         out_str = request.POST.get("check_out_time", "").strip()
         notes = request.POST.get("notes", "").strip()
 
-        tz = timezone.get_current_timezone()
         try:
-            in_dt = timezone.make_aware(datetime.fromisoformat(in_str), tz) if in_str else None
-            out_dt = timezone.make_aware(datetime.fromisoformat(out_str), tz) if out_str else None
+            in_dt = _parse_iso_datetime(in_str) if in_str else None
+            out_dt = _parse_iso_datetime(out_str) if out_str else None
             correct_attendance(
                 attendance,
                 actor=request.user,
@@ -220,9 +229,8 @@ class AttendanceCorrectionAPI(APIView):
         try:
             in_str = request.data.get("check_in_time")
             out_str = request.data.get("check_out_time")
-            tz = timezone.get_current_timezone()
-            in_dt = timezone.make_aware(datetime.fromisoformat(in_str), tz) if in_str else attendance.check_in_time
-            out_dt = timezone.make_aware(datetime.fromisoformat(out_str), tz) if out_str else attendance.check_out_time
+            in_dt = _parse_iso_datetime(str(in_str)) if in_str else attendance.check_in_time
+            out_dt = _parse_iso_datetime(str(out_str)) if out_str else attendance.check_out_time
             updated = correct_attendance(
                 attendance,
                 actor=request.user,

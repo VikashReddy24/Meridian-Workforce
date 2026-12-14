@@ -37,7 +37,9 @@ export async function ensureCsrfToken(forceRefresh = false): Promise<string> {
 
   const contentType = res.headers.get('content-type') || '';
   if (!res.ok || !contentType.includes('application/json')) {
-    throw new Error('Django backend is unreachable or returned a non-JSON response.');
+    throw new Error(
+      `Django backend check failed (HTTP ${res.status}) at ${API_BASE_URL || window.location.origin}.`
+    );
   }
 
   const data = (await res.json().catch(() => ({}))) as { csrfToken?: string };
