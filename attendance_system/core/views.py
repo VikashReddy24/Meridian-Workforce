@@ -2,9 +2,6 @@ import json
 from datetime import timedelta
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.contrib.auth.password_validation import validate_password
-from django.core.exceptions import ValidationError
-from django.core.management import call_command
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -14,6 +11,7 @@ from rest_framework.views import APIView
 from accounts.models import CustomUser
 from attendance.models import Attendance
 from attendance.serializers import AttendanceSerializer
+from core.demo_seed import get_demo_directory_status, seed_demo_workspace
 from core.models import AuditLog, Holiday
 from core.permissions import IsAdmin, IsAdminOrHR, IsAuthenticatedAndPasswordChanged, role_required
 from core.services import record_audit_log
@@ -339,39 +337,41 @@ class AuditLogListAPI(generics.ListAPIView):
     permission_classes = [IsAdmin]
 
 
+class SeedDemoStatusAPI(APIView):
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        return Response(get_demo_directory_status(), status=status.HTTP_200_OK)
+
+
 class SeedDemoDataAPI(APIView):
     permission_classes = [IsAdmin]
 
     def post(self, request):
-        demo_password = (request.data.get("demo_password") or "").strip()
-        if not demo_password:
-            return Response(
-                {"detail": "Provide a demo_password (minimum 8 characters) to assign to newly created demo accounts."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        try:
-            validate_password(demo_password)
-        except ValidationError as exc:
-            return Response({"detail": " ".join(exc.messages)}, status=status.HTTP_400_BAD_REQUEST)
-
-        call_command("seed_demo_data", password=demo_password)
+        reset_existing = bool(request.data.get("reset_existing_demo_passwords", False))
+        result = seed_demo_workspace(reset_existing_demo_passwords=reset_existing)
         record_audit_log(
             actor=request.user,
-            action="DEMO_DATASET_SEEDED_API",
+            action="DEMO_PASSWORDS_ROTATED_API" if reset_existing else "DEMO_DATASET_SEEDED_API",
             target_model="Workspace",
             target_id="seed_demo_data",
-            description="Triggered non-destructive demo role and attendance dataset initialization via Admin API.",
+            description=(
+                "Admin provisioned/synced demo role accounts with unique hashed passwords "
+                f"(created={result['created_count']}, rotated={result['rotated_count']}, preserved={result['preserved_count']})."
+            ),
             request=request,
         )
         return Response(
             {
-                "message": "Demo roles, departments, shifts, leaves, and attendance records synchronized safely.",
-                "counts": {
-                    "departments": Department.objects.count(),
-                    "employees": Employee.objects.count(),
-                    "attendance_records": Attendance.objects.count(),
-                    "leave_requests": LeaveRequest.objects.count(),
-                },
+                "message": (
+                    "Demo roles, departments, shifts, leaves, and attendance records synchronized safely with unique per-account passwords."
+                ),
+                "created_count": result["created_count"],
+                "rotated_count": result["rotated_count"],
+                "preserved_count": result["preserved_count"],
+                "one_time_credentials": result["one_time_credentials"],
+                "accounts": result["directory"]["accounts"],
+                "counts": result["directory"]["counts"],
             },
             status=status.HTTP_200_OK,
         )

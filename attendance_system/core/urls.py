@@ -12,5 +12,6 @@ urlpatterns = [
     path("api/holidays/<int:pk>/", views.HolidayDetailAPI.as_view(), name="api-holiday-detail"),
     path("api/audit-logs/", views.AuditLogListAPI.as_view(), name="api-audit-log-list"),
     path("api/seed-demo/", views.SeedDemoDataAPI.as_view(), name="api-seed-demo"),
+    path("api/seed-demo/status/", views.SeedDemoStatusAPI.as_view(), name="api-seed-demo-status"),
 ]
 

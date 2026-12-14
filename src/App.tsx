@@ -47,6 +47,9 @@ import type {
   BiometricVerificationLog,
   CreateEmployeeResponse,
   DashboardPayload,
+  DemoAccountStatus,
+  DemoSeedCredential,
+  DemoSeedResponse,
   Department,
   Employee,
   EmployeeShift,
@@ -231,8 +234,15 @@ export default function App() {
     address: '',
     emergency_contact: '',
   });
-  const [demoSeedPassword, setDemoSeedPassword] = useState('');
   const [demoSeeding, setDemoSeeding] = useState(false);
+  const [demoDirectoryAccounts, setDemoDirectoryAccounts] = useState<DemoAccountStatus[]>([]);
+  const [demoDirectoryCounts, setDemoDirectoryCounts] = useState<DemoSeedResponse['counts'] | null>(null);
+  const [demoStatusLoading, setDemoStatusLoading] = useState(false);
+  const [demoStatusError, setDemoStatusError] = useState<string | null>(null);
+  const [demoSeedCredentials, setDemoSeedCredentials] = useState<DemoSeedCredential[]>([]);
+  const [showDemoPasswords, setShowDemoPasswords] = useState(false);
+  const [copiedDemoCredentials, setCopiedDemoCredentials] = useState(false);
+  const [confirmDemoRotation, setConfirmDemoRotation] = useState(false);
 
   const notify = useCallback((text: string, isError = false) => {
     setBanner({ text, isError });
@@ -300,6 +310,21 @@ export default function App() {
     }
   }, [currentUser?.role, mustChangePassword]);
 
+  const loadDemoProvisioningStatus = useCallback(async () => {
+    if (currentUser?.role !== 'ADMIN' || mustChangePassword) return;
+    setDemoStatusLoading(true);
+    setDemoStatusError(null);
+    try {
+      const demoStatus = await apiRequest<DemoSeedResponse>('/api/v1/core/api/seed-demo/status/');
+      setDemoDirectoryAccounts(demoStatus.accounts || []);
+      setDemoDirectoryCounts(demoStatus.counts || null);
+    } catch (err) {
+      setDemoStatusError((err as Error).message || 'Unable to load provisioning status from Django.');
+    } finally {
+      setDemoStatusLoading(false);
+    }
+  }, [currentUser?.role, mustChangePassword]);
+
   const loadWorkspaceData = useCallback(async () => {
     if (!currentUser || mustChangePassword) return;
     const isMgmt = currentUser.role === 'ADMIN' || currentUser.role === 'HR_MANAGER';
@@ -359,8 +384,13 @@ export default function App() {
         const logsRes = await apiRequest<AuditLog[] | { results: AuditLog[] }>('/api/v1/core/api/audit-logs/');
         setAuditLogs(unwrapList(logsRes));
         loadNextEmployeeId();
+        loadDemoProvisioningStatus();
       } else {
         setAuditLogs([]);
+        setDemoDirectoryAccounts([]);
+        setDemoDirectoryCounts(null);
+        setDemoStatusError(null);
+        setDemoStatusLoading(false);
       }
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
@@ -369,7 +399,16 @@ export default function App() {
         notify((err as Error).message, true);
       }
     }
-  }, [currentUser, mustChangePassword, notify, loadNextEmployeeId, selectedBioDeviceId, newLeave.leave_type, newEmp.department]);
+  }, [
+    currentUser,
+    mustChangePassword,
+    notify,
+    loadNextEmployeeId,
+    loadDemoProvisioningStatus,
+    selectedBioDeviceId,
+    newLeave.leave_type,
+    newEmp.department,
+  ]);
 
   useEffect(() => {
     loadWorkspaceData();
@@ -446,6 +485,14 @@ export default function App() {
     setCopiedCredentials(false);
     setShowCreatedPassword(true);
     setEmployeeSubView('list');
+    setDemoDirectoryAccounts([]);
+    setDemoDirectoryCounts(null);
+    setDemoStatusLoading(false);
+    setDemoStatusError(null);
+    setDemoSeedCredentials([]);
+    setShowDemoPasswords(false);
+    setCopiedDemoCredentials(false);
+    setConfirmDemoRotation(false);
   }
 
   async function handleChangePasswordSubmit(e: React.FormEvent) {
@@ -565,156 +612,103 @@ export default function App() {
 
   // LOGIN SCREEN (Real Django Email + Password Session Auth · 60-30-10 Light Theme)
   if (!currentUser) {
-    const quickRoleEmails = [
-      { role: 'Admin', email: 'admin@meridianworkforce.local' },
-      { role: 'HR Manager', email: 'priya.menon@meridianworkforce.local' },
-      { role: 'Employee (Checked-In)', email: 'arjun.kapoor@meridianworkforce.local' },
-      { role: 'Employee (Open Shift)', email: 'maya.patel@meridianworkforce.local' },
-      { role: 'Onboarding Test', email: 'onboarding.demo@meridianworkforce.local' },
-    ];
     const currentOrigin = typeof window !== 'undefined' ? window.location.origin : '';
 
     return (
       <div className="min-h-screen bg-[#F4F6F9] flex items-center justify-center p-4 lg:p-8">
-        <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <div className="lg:col-span-7 bg-white border border-[#E5E7EB] rounded-2xl p-8 shadow-xs flex flex-col justify-between">
-            <div>
-              <div className="flex items-center gap-3 mb-6">
-                <div className="w-11 h-11 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] flex items-center justify-center text-[#2563EB] shrink-0">
-                  <ShieldCheck className="w-5 h-5" />
-                </div>
-                <div>
-                  <h1 className="text-xl font-bold text-[#111827]">Meridian Workforce</h1>
-                  <p className="text-xs text-[#6B7280] mt-0.5">
-                    Enterprise Employee Attendance Management System
-                  </p>
-                </div>
+        <div className="w-full max-w-md bg-white border border-[#E5E7EB] rounded-2xl p-8 shadow-xs flex flex-col justify-between">
+          <div>
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-11 h-11 rounded-xl bg-[#EFF6FF] border border-[#BFDBFE] flex items-center justify-center text-[#2563EB] shrink-0">
+                <ShieldCheck className="w-5 h-5" />
               </div>
-
-              {backendOffline && (
-                <div className="mb-4 rounded-xl px-4 py-3 text-xs border bg-[#FFFBEB] border-[#FDE68A] text-[#92400E] space-y-1">
-                  <div className="font-semibold">Django Backend Unreachable</div>
-                  <div>
-                    {API_BASE_URL ? (
-                      <>
-                        Could not reach <span className="font-mono">{API_BASE_URL}</span> from{' '}
-                        <span className="font-mono">{currentOrigin}</span>. Ensure Railway Django is running and{' '}
-                        <span className="font-mono">CORS_ALLOWED_ORIGINS</span> includes this browser origin.
-                      </>
-                    ) : (
-                      <>
-                        Set <span className="font-mono">VITE_API_BASE_URL</span> to your Railway Django API URL (or run Django locally on port 8000).
-                      </>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {banner && (
-                <div
-                  className={`mb-4 rounded-xl px-4 py-3 text-xs border ${
-                    banner.isError
-                      ? 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
-                      : 'bg-[#F0FDF4] border-[#BBF7D0] text-[#15803D]'
-                  }`}
-                >
-                  {banner.text}
-                </div>
-              )}
-
-              <form onSubmit={handleLoginSubmit} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-semibold text-[#374151] mb-1.5" htmlFor="login-email">
-                    Work Email Address
-                  </label>
-                  <input
-                    id="login-email"
-                    type="email"
-                    required
-                    autoComplete="email"
-                    placeholder="name@meridianworkforce.local"
-                    value={loginEmail}
-                    onChange={(e) => setLoginEmail(e.target.value)}
-                    className="w-full rounded-lg border border-[#D1D5DB] px-3.5 py-2.5 text-sm bg-white text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[#374151] mb-1.5" htmlFor="login-password">
-                    Password
-                  </label>
-                  <input
-                    id="login-password"
-                    type="password"
-                    required
-                    autoComplete="current-password"
-                    placeholder="Enter your password"
-                    value={loginPassword}
-                    onChange={(e) => setLoginPassword(e.target.value)}
-                    className="w-full rounded-lg border border-[#D1D5DB] px-3.5 py-2.5 text-sm bg-white text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  disabled={loginLoading}
-                  className="w-full py-2.5 px-4 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-60 text-white text-sm font-semibold transition-colors"
-                >
-                  {loginLoading ? 'Authenticating with Django...' : 'Sign In to Workspace'}
-                </button>
-              </form>
-            </div>
-
-            <div className="mt-6 pt-5 border-t border-[#E5E7EB] text-xs text-[#6B7280] space-y-1">
-              <div>Role-based Django session authentication with CSRF protection and MySQL persistence.</div>
               <div>
-                API Target:{' '}
-                <span className="font-mono text-[#374151] break-all">
-                  {API_BASE_URL || `${currentOrigin} (Vite /api proxy)`}
-                </span>
+                <h1 className="text-xl font-bold text-[#111827]">Meridian Workforce</h1>
+                <p className="text-xs text-[#6B7280] mt-0.5">
+                  Enterprise Employee Attendance Management System
+                </p>
               </div>
             </div>
+
+            {backendOffline && (
+              <div className="mb-4 rounded-xl px-4 py-3 text-xs border bg-[#FFFBEB] border-[#FDE68A] text-[#92400E] space-y-1">
+                <div className="font-semibold">Django Backend Unreachable</div>
+                <div>
+                  {API_BASE_URL ? (
+                    <>
+                      Could not reach <span className="font-mono">{API_BASE_URL}</span> from{' '}
+                      <span className="font-mono">{currentOrigin}</span>. Ensure the Django API server is running and{' '}
+                      <span className="font-mono">CORS_ALLOWED_ORIGINS</span> includes this origin.
+                    </>
+                  ) : (
+                    <>
+                      Set <span className="font-mono">VITE_API_BASE_URL</span> to your Django API URL (or run Django locally on port 8000).
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {banner && (
+              <div
+                className={`mb-4 rounded-xl px-4 py-3 text-xs border ${
+                  banner.isError
+                    ? 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
+                    : 'bg-[#F0FDF4] border-[#BBF7D0] text-[#15803D]'
+                }`}
+              >
+                {banner.text}
+              </div>
+            )}
+
+            <form onSubmit={handleLoginSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-[#374151] mb-1.5" htmlFor="login-email">
+                  Work Email Address
+                </label>
+                <input
+                  id="login-email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  placeholder="Enter your work email"
+                  value={loginEmail}
+                  onChange={(e) => setLoginEmail(e.target.value)}
+                  className="w-full rounded-lg border border-[#D1D5DB] px-3.5 py-2.5 text-sm bg-white text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#374151] mb-1.5" htmlFor="login-password">
+                  Password
+                </label>
+                <input
+                  id="login-password"
+                  type="password"
+                  required
+                  autoComplete="current-password"
+                  placeholder="Enter your password"
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  className="w-full rounded-lg border border-[#D1D5DB] px-3.5 py-2.5 text-sm bg-white text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={loginLoading}
+                className="w-full py-2.5 px-4 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-60 text-white text-sm font-semibold transition-colors"
+              >
+                {loginLoading ? 'Authenticating with Django...' : 'Sign In to Workspace'}
+              </button>
+            </form>
           </div>
 
-          <div className="lg:col-span-5 bg-white border border-[#E5E7EB] rounded-2xl p-6 shadow-xs flex flex-col justify-between space-y-5">
-            <div className="space-y-3">
-              <div className="text-xs font-semibold uppercase tracking-wider text-[#2563EB]">
-                Demo Role Directory
-              </div>
-              <h2 className="text-base font-bold text-[#111827]">Select a Provisioned Account Email</h2>
-              <p className="text-xs text-[#4B5563] leading-relaxed">
-                Click any seeded role below to fill its work email, then enter the password configured via{' '}
-                <span className="font-mono text-[#111827]">DEMO_ACCOUNT_PASSWORD</span> on your Django server.
-              </p>
-
-              <div className="space-y-2 pt-1">
-                {quickRoleEmails.map((acct) => (
-                  <button
-                    key={acct.email}
-                    type="button"
-                    onClick={() => setLoginEmail(acct.email)}
-                    className={`w-full text-left px-3.5 py-2.5 rounded-xl border transition-colors ${
-                      loginEmail.trim().toLowerCase() === acct.email
-                        ? 'bg-[#EFF6FF] border-[#BFDBFE] text-[#1D4ED8]'
-                        : 'bg-[#F9FAFB] border-[#E5E7EB] hover:bg-[#F1F5F9] text-[#111827]'
-                    }`}
-                  >
-                    <div className="text-xs font-semibold">{acct.role}</div>
-                    <div className="text-[11px] font-mono text-[#6B7280] mt-0.5 truncate">{acct.email}</div>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="rounded-xl bg-[#F9FAFB] border border-[#E5E7EB] p-3.5 text-[11px] text-[#4B5563] space-y-1.5">
-              <div className="font-semibold text-[#111827]">First-Time Railway Sync Checklist</div>
-              <div>1. Push this repo update to GitHub so Railway deploys the seed command.</div>
-              <div>
-                2. Set <span className="font-mono text-[#111827]">ENABLE_DEMO_SEED=true</span> and{' '}
-                <span className="font-mono text-[#111827]">DEMO_ACCOUNT_PASSWORD</span> in Railway Variables.
-              </div>
-              <div>
-                3. Ensure <span className="font-mono text-[#111827]">CORS_ALLOWED_ORIGINS</span> includes{' '}
-                <span className="font-mono text-[#111827] break-all">{currentOrigin}</span>.
-              </div>
+          <div className="mt-6 pt-5 border-t border-[#E5E7EB] text-xs text-[#6B7280] space-y-1">
+            <div>Role-based Django session authentication with CSRF protection and MySQL persistence.</div>
+            <div>
+              API Target:{' '}
+              <span className="font-mono text-[#374151] break-all">
+                {API_BASE_URL || `${currentOrigin} (Vite /api proxy)`}
+              </span>
             </div>
           </div>
         </div>
@@ -3415,60 +3409,291 @@ export default function App() {
                 )}
 
                 {isAdmin && (
-                  <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 shadow-xs lg:col-span-2">
-                    <h2 className="text-sm font-semibold text-[#111827] mb-1">
-                      Initialize Demo Roles & Enterprise Dataset
-                    </h2>
-                    <p className="text-xs text-[#6B7280] mb-4">
-                      Safely populates missing departments, shifts, HR managers, employees, leave records, and attendance history in MySQL without overwriting existing accounts.
-                    </p>
-                    <form
-                      onSubmit={async (e) => {
-                        e.preventDefault();
-                        setDemoSeeding(true);
-                        try {
-                          const res = await apiRequest<{
-                            message: string;
-                            counts: { departments: number; employees: number; attendance_records: number; leave_requests: number };
-                          }>('/api/v1/core/api/seed-demo/', {
-                            method: 'POST',
-                            body: JSON.stringify({ demo_password: demoSeedPassword }),
-                          });
-                          setDemoSeedPassword('');
-                          notify(
-                            `${res.message} (${res.counts.departments} depts, ${res.counts.employees} employees, ${res.counts.attendance_records} attendance rows).`
-                          );
-                          loadWorkspaceData();
-                        } catch (err) {
-                          notify((err as Error).message, true);
-                        } finally {
-                          setDemoSeeding(false);
-                        }
-                      }}
-                      className="flex flex-wrap items-end gap-3"
-                    >
-                      <div className="flex-1 min-w-[240px]">
-                        <label className="block text-xs font-semibold text-[#374151] mb-1">
-                          Password for Newly Created Demo Accounts
-                        </label>
-                        <input
-                          type="password"
-                          required
-                          minLength={8}
-                          placeholder="Min 8 chars, mixed letters/numbers"
-                          value={demoSeedPassword}
-                          onChange={(e) => setDemoSeedPassword(e.target.value)}
-                          className="w-full rounded-lg border border-[#D1D5DB] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#2563EB]/20 focus:border-[#2563EB]"
-                        />
+                  <div className="bg-white border border-[#E5E7EB] rounded-xl p-6 shadow-xs lg:col-span-2 space-y-5">
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div>
+                        <h2 className="text-sm font-semibold text-[#111827] mb-1">
+                          Authorized Admin Demo Role Directory &amp; Provisioning
+                        </h2>
+                        <p className="text-xs text-[#6B7280]">
+                          Live provisioning status from MySQL. Newly created demo accounts receive unique cryptographically random initial passwords stored hashed in Django and shown once below.
+                        </p>
                       </div>
+                      {demoDirectoryCounts && (
+                        <div className="text-xs text-[#4B5563] bg-[#F9FAFB] border border-[#E5E7EB] rounded-lg px-3 py-1.5">
+                          {demoDirectoryCounts.departments} Depts · {demoDirectoryCounts.employees} Employees ·{' '}
+                          {demoDirectoryCounts.attendance_records} Attendance Rows
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3">
                       <button
-                        type="submit"
+                        type="button"
                         disabled={demoSeeding}
+                        onClick={async () => {
+                          setDemoSeeding(true);
+                          setConfirmDemoRotation(false);
+                          try {
+                            const res = await apiRequest<DemoSeedResponse>('/api/v1/core/api/seed-demo/', {
+                              method: 'POST',
+                              body: JSON.stringify({ reset_existing_demo_passwords: false }),
+                            });
+                            setDemoDirectoryAccounts(res.accounts || []);
+                            setDemoDirectoryCounts(res.counts || null);
+                            setDemoStatusError(null);
+                            setDemoSeedCredentials(res.one_time_credentials || []);
+                            setShowDemoPasswords(false);
+                            setCopiedDemoCredentials(false);
+                            notify(
+                              `${res.message || 'Demo dataset synchronized.'} Created ${res.created_count || 0}, preserved ${res.preserved_count || 0} existing.`
+                            );
+                            await loadDemoProvisioningStatus();
+                            loadWorkspaceData();
+                          } catch (err) {
+                            notify((err as Error).message, true);
+                          } finally {
+                            setDemoSeeding(false);
+                          }
+                        }}
                         className="px-4 py-2 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-60 text-white text-sm font-semibold"
                       >
-                        {demoSeeding ? 'Initializing Dataset...' : 'Sync Demo Roles & Dataset'}
+                        {demoSeeding ? 'Provisioning...' : 'Provision Missing Demo Accounts & Dataset'}
                       </button>
-                    </form>
+
+                      {demoDirectoryAccounts.some((a) => a.role !== 'ADMIN' && a.is_provisioned) && !confirmDemoRotation && (
+                        <button
+                          type="button"
+                          disabled={demoSeeding}
+                          onClick={() => setConfirmDemoRotation(true)}
+                          className="px-4 py-2 rounded-lg border border-[#D1D5DB] bg-white hover:bg-[#F9FAFB] text-[#374151] text-sm font-semibold"
+                        >
+                          Rotate Non-Admin Demo Passwords
+                        </button>
+                      )}
+
+                      {confirmDemoRotation && (
+                        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-3 py-2 text-xs text-[#92400E]">
+                          <span>Issue new unique passwords for existing non-admin demo accounts? (Admin account is untouched.)</span>
+                          <button
+                            type="button"
+                            disabled={demoSeeding}
+                            onClick={async () => {
+                              setDemoSeeding(true);
+                              try {
+                                const res = await apiRequest<DemoSeedResponse>('/api/v1/core/api/seed-demo/', {
+                                  method: 'POST',
+                                  body: JSON.stringify({ reset_existing_demo_passwords: true }),
+                                });
+                                setDemoDirectoryAccounts(res.accounts || []);
+                                setDemoDirectoryCounts(res.counts || null);
+                                setDemoStatusError(null);
+                                setDemoSeedCredentials(res.one_time_credentials || []);
+                                setShowDemoPasswords(false);
+                                setCopiedDemoCredentials(false);
+                                setConfirmDemoRotation(false);
+                                notify(`Generated fresh unique initial passwords for ${res.rotated_count || 0} non-admin demo accounts.`);
+                                await loadDemoProvisioningStatus();
+                                loadWorkspaceData();
+                              } catch (err) {
+                                notify((err as Error).message, true);
+                              } finally {
+                                setDemoSeeding(false);
+                              }
+                            }}
+                            className="px-2.5 py-1 rounded bg-[#B45309] text-white font-semibold"
+                          >
+                            Confirm Rotation
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDemoRotation(false)}
+                            className="px-2.5 py-1 rounded border border-[#D1D5DB] bg-white text-[#374151] font-semibold"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    {demoSeedCredentials.length > 0 && (
+                      <div className="rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] p-4 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div>
+                            <div className="text-sm font-bold text-[#1E3A8A]">
+                              One-Time Demo Account Credentials ({demoSeedCredentials.length})
+                            </div>
+                            <div className="text-xs text-[#1D4ED8] mt-0.5">
+                              Each account has a unique password hashed in Django. Save these now—they cannot be retrieved later.
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setShowDemoPasswords((prev) => !prev)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#BFDBFE] bg-white text-xs font-semibold text-[#1E40AF] hover:bg-[#F8FAFC]"
+                            >
+                              {showDemoPasswords ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                              {showDemoPasswords ? 'Hide Passwords' : 'Reveal Passwords'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const text = demoSeedCredentials
+                                  .map(
+                                    (c) =>
+                                      `${c.role} | ${c.employee_id} | ${c.email} | Password: ${c.initial_password}${
+                                        c.must_change_password ? ' (Must rotate on login)' : ''
+                                      }`
+                                  )
+                                  .join('\n');
+                                try {
+                                  await navigator.clipboard.writeText(text);
+                                  setCopiedDemoCredentials(true);
+                                  notify('All one-time demo credentials copied to clipboard.');
+                                } catch {
+                                  notify('Unable to access clipboard automatically.', true);
+                                }
+                              }}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2563EB] text-white text-xs font-semibold hover:bg-[#1D4ED8]"
+                            >
+                              {copiedDemoCredentials ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                              {copiedDemoCredentials ? 'Copied All' : 'Copy All'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setDemoSeedCredentials([]);
+                                setShowDemoPasswords(false);
+                              }}
+                              className="px-2.5 py-1.5 rounded-lg border border-[#BFDBFE] bg-white text-xs font-semibold text-[#374151]"
+                            >
+                              Dismiss
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="overflow-x-auto bg-white border border-[#DBEAFE] rounded-lg">
+                          <table className="w-full text-left text-xs">
+                            <thead className="bg-[#F8FAFC] text-[#4B5563] border-b border-[#E5E7EB]">
+                              <tr>
+                                <th className="px-3 py-2 font-semibold">Employee ID</th>
+                                <th className="px-3 py-2 font-semibold">Role</th>
+                                <th className="px-3 py-2 font-semibold">Email</th>
+                                <th className="px-3 py-2 font-semibold">Unique Initial Password</th>
+                                <th className="px-3 py-2 font-semibold text-right">Action</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-[#F3F4F6]">
+                              {demoSeedCredentials.map((cred) => (
+                                <tr key={cred.email}>
+                                  <td className="px-3 py-2 font-mono text-[#111827]">{cred.employee_id}</td>
+                                  <td className="px-3 py-2 font-medium text-[#111827]">{cred.role}</td>
+                                  <td className="px-3 py-2 font-mono text-[#374151]">{cred.email}</td>
+                                  <td className="px-3 py-2 font-mono text-[#111827]">
+                                    {showDemoPasswords ? cred.initial_password : '••••••••••••••••'}
+                                    {cred.must_change_password && (
+                                      <span className="ml-2 text-[10px] font-sans font-semibold text-[#B45309]">
+                                        (Must change on 1st login)
+                                      </span>
+                                    )}
+                                  </td>
+                                  <td className="px-3 py-2 text-right">
+                                    <button
+                                      type="button"
+                                      onClick={async () => {
+                                        try {
+                                          await navigator.clipboard.writeText(
+                                            `Email: ${cred.email}\nPassword: ${cred.initial_password}`
+                                          );
+                                          notify(`Copied credentials for ${cred.email}`);
+                                        } catch {
+                                          notify('Unable to copy to clipboard.', true);
+                                        }
+                                      }}
+                                      className="inline-flex items-center gap-1 px-2 py-1 rounded border border-[#D1D5DB] hover:bg-[#F9FAFB] text-[#374151] font-semibold"
+                                    >
+                                      <Copy className="w-3 h-3" />
+                                      Copy
+                                    </button>
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    )}
+
+                    {demoStatusError && (
+                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-xs text-[#B91C1C]">
+                        <span>Failed to load provisioning status: {demoStatusError}</span>
+                        <button
+                          type="button"
+                          disabled={demoStatusLoading}
+                          onClick={loadDemoProvisioningStatus}
+                          className="px-3 py-1 rounded border border-[#FECACA] bg-white text-[#B91C1C] font-semibold hover:bg-[#FEF2F2]"
+                        >
+                          Retry Status Check
+                        </button>
+                      </div>
+                    )}
+
+                    <div className="overflow-x-auto border border-[#E5E7EB] rounded-lg">
+                      <table className="w-full text-left text-xs">
+                        <thead className="bg-[#F9FAFB] text-[#4B5563] border-b border-[#E5E7EB]">
+                          <tr>
+                            <th className="px-3 py-2 font-semibold">Email</th>
+                            <th className="px-3 py-2 font-semibold">Role</th>
+                            <th className="px-3 py-2 font-semibold">Employee ID</th>
+                            <th className="px-3 py-2 font-semibold">Department</th>
+                            <th className="px-3 py-2 font-semibold">Database Status</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#F3F4F6]">
+                          {demoStatusLoading && demoDirectoryAccounts.length === 0 ? (
+                            <tr>
+                              <td colSpan={5} className="px-3 py-4 text-center text-[#6B7280]">
+                                Loading live provisioning status from Django/MySQL...
+                              </td>
+                            </tr>
+                          ) : demoStatusError && demoDirectoryAccounts.length === 0 ? (
+                            <tr>
+                              <td colSpan={5} className="px-3 py-4 text-center text-[#B91C1C]">
+                                Unable to verify provisioning status. Use &ldquo;Retry Status Check&rdquo; above.
+                              </td>
+                            </tr>
+                          ) : demoDirectoryAccounts.length === 0 ? (
+                            <tr>
+                              <td colSpan={5} className="px-3 py-4 text-center text-[#6B7280]">
+                                No demo role directory records returned.
+                              </td>
+                            </tr>
+                          ) : (
+                            demoDirectoryAccounts.map((acct) => (
+                              <tr key={acct.email}>
+                                <td className="px-3 py-2 font-mono text-[#111827]">{acct.email}</td>
+                                <td className="px-3 py-2 font-medium text-[#374151]">{acct.role}</td>
+                                <td className="px-3 py-2 font-mono text-[#4B5563]">{acct.employee_id || '—'}</td>
+                                <td className="px-3 py-2 text-[#4B5563]">{acct.department_name}</td>
+                                <td className="px-3 py-2">
+                                  {acct.is_provisioned ? (
+                                    <span className="font-semibold text-[#15803D]">
+                                      {acct.database_status ||
+                                        `Provisioned in MySQL${acct.must_change_password ? ' (Password rotation required)' : ''}`}
+                                    </span>
+                                  ) : (
+                                    <span className="font-semibold text-[#B45309]">
+                                      {acct.database_status || 'Not Provisioned'}
+                                    </span>
+                                  )}
+                                </td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 )}
               </div>

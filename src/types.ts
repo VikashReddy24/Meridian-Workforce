@@ -68,6 +68,45 @@ export interface CreateEmployeeResponse extends Employee {
   one_time_credentials: OneTimeCredentials;
 }
 
+export interface DemoAccountStatus {
+  email: string;
+  full_name: string;
+  role: Role;
+  employee_id: string | null;
+  department_name: string;
+  is_provisioned: boolean;
+  database_status?: string;
+  is_active: boolean;
+  must_change_password: boolean;
+}
+
+export interface DemoSeedCredential {
+  employee_id: string;
+  full_name: string;
+  email: string;
+  role: Role;
+  department_name: string;
+  initial_password: string;
+  must_change_password: boolean;
+  credential_event: 'CREATED' | 'ROTATED';
+}
+
+export interface DemoSeedResponse {
+  message?: string;
+  created_count?: number;
+  rotated_count?: number;
+  preserved_count?: number;
+  one_time_credentials?: DemoSeedCredential[];
+  accounts: DemoAccountStatus[];
+  counts: {
+    departments: number;
+    employees: number;
+    attendance_records: number;
+    leave_requests: number;
+    notifications: number;
+  };
+}
+
 export interface SessionResponse {
   user: AuthUser;
   employee: Employee | null;
