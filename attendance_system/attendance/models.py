@@ -76,8 +76,8 @@ class Attendance(TimestampedModel):
             )
         ]
         indexes = [
-            models.Index(fields=["attendance_date", "status"]),
-            models.Index(fields=["employee", "attendance_date"]),
+            models.Index(fields=["attendance_date", "status"], name="att_date_status_idx"),
+            models.Index(fields=["employee", "attendance_date"], name="att_emp_date_idx"),
         ]
 
     def __str__(self) -> str:

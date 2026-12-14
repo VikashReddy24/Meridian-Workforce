@@ -67,7 +67,7 @@ class CustomUser(AbstractUser):
     class Meta:
         ordering = ["email"]
         indexes = [
-            models.Index(fields=["role", "is_active"]),
+            models.Index(fields=["role", "is_active"], name="accounts_role_active_idx"),
         ]
 
     def save(self, *args, **kwargs):

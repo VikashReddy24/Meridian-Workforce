@@ -10,7 +10,7 @@ from django.db import transaction
 from django.utils import timezone
 from accounts.models import CustomUser
 from attendance.models import Attendance
-from attendance.services import calculate_work_and_overtime
+from attendance.services import compute_work_and_overtime
 from biometrics.models import BiometricDevice, BiometricEnrollmentReference, BiometricVerification
 from core.models import AuditLog, Holiday
 from departments.models import Department
@@ -412,14 +412,12 @@ class Command(BaseCommand):
                 check_out_dt = base_out + timedelta(minutes=extra_out_min)
 
                 is_late = actual_delay > shift_obj.grace_period_minutes
-                work_hrs, ot_hrs = calculate_work_and_overtime(check_in_dt, check_out_dt, shift_obj)
                 att_status = Attendance.Status.LATE if is_late else Attendance.Status.PRESENT
                 if email == "lucas.meyer@meridianworkforce.local" and offset == 2:
                     check_out_dt = check_in_dt + timedelta(hours=4)
-                    work_hrs, ot_hrs = calculate_work_and_overtime(check_in_dt, check_out_dt, shift_obj)
                     att_status = Attendance.Status.HALF_DAY
 
-                Attendance.objects.create(
+                att = Attendance(
                     employee=emp,
                     shift=shift_obj,
                     attendance_date=day,
@@ -428,11 +426,13 @@ class Command(BaseCommand):
                     check_in_method=method,
                     check_out_method=method,
                     status=att_status,
-                    total_work_hours=work_hrs,
-                    overtime_hours=ot_hrs,
                     late_minutes=actual_delay if is_late else 0,
                     location_label="Meridian HQ",
                 )
+                work_hrs, ot_hrs = compute_work_and_overtime(att, check_in_dt, check_out_dt)
+                att.total_work_hours = work_hrs
+                att.overtime_hours = ot_hrs
+                att.save()
 
         # Today's realistic status mix (leaving Maya & Omar open for live check-in testing, Arjun checked in only)
         today_present_completed = [
@@ -450,10 +450,7 @@ class Command(BaseCommand):
             in_dt = timezone.make_aware(datetime.combine(today, shift_obj.start_time), tz) + timedelta(minutes=delay_min)
             out_dt = timezone.make_aware(datetime.combine(today, shift_obj.end_time), tz) if completed else None
             is_late = delay_min > shift_obj.grace_period_minutes
-            work_hrs, ot_hrs = (
-                calculate_work_and_overtime(in_dt, out_dt, shift_obj) if out_dt else (Decimal("0.00"), Decimal("0.00"))
-            )
-            Attendance.objects.create(
+            att = Attendance(
                 employee=emp,
                 shift=shift_obj,
                 attendance_date=today,
@@ -462,11 +459,14 @@ class Command(BaseCommand):
                 check_in_method=method,
                 check_out_method=method if out_dt else "",
                 status=Attendance.Status.LATE if is_late else Attendance.Status.PRESENT,
-                total_work_hours=work_hrs,
-                overtime_hours=ot_hrs,
                 late_minutes=delay_min if is_late else 0,
                 location_label="Meridian HQ",
             )
+            if out_dt:
+                work_hrs, ot_hrs = compute_work_and_overtime(att, in_dt, out_dt)
+                att.total_work_hours = work_hrs
+                att.overtime_hours = ot_hrs
+            att.save()
 
         # Arjun checked in today (can immediately test Check Out from UI)
         arjun = seeded_employees["arjun.kapoor@meridianworkforce.local"]

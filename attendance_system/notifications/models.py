@@ -31,7 +31,7 @@ class Notification(models.Model):
     class Meta:
         ordering = ["-created_at"]
         indexes = [
-            models.Index(fields=["recipient", "is_read", "created_at"]),
+            models.Index(fields=["recipient", "is_read", "created_at"], name="notif_rec_read_dt_idx"),
         ]
 
     def mark_as_read(self):

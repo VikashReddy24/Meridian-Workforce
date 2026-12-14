@@ -10,7 +10,7 @@ class Department(TimestampedModel):
     class Meta:
         ordering = ["name"]
         indexes = [
-            models.Index(fields=["code"]),
+            models.Index(fields=["code"], name="departments_code_idx"),
         ]
 
     def save(self, *args, **kwargs):

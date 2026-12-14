@@ -67,7 +67,7 @@ class EmployeeShift(TimestampedModel):
     class Meta:
         ordering = ["-start_date", "employee__employee_id"]
         indexes = [
-            models.Index(fields=["employee", "is_active", "start_date", "end_date"]),
+            models.Index(fields=["employee", "is_active", "start_date", "end_date"], name="empshift_active_range_idx"),
         ]
 
     def clean(self):

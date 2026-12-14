@@ -81,7 +81,7 @@ class BiometricVerification(models.Model):
     class Meta:
         ordering = ["-verified_at"]
         indexes = [
-            models.Index(fields=["employee", "verified_at"]),
+            models.Index(fields=["employee", "verified_at"], name="bio_emp_verified_idx"),
         ]
 
     def __str__(self) -> str:

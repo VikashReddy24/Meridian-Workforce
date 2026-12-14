@@ -90,7 +90,7 @@ class LeaveRequest(TimestampedModel):
     class Meta:
         ordering = ["-application_date"]
         indexes = [
-            models.Index(fields=["employee", "status", "start_date", "end_date"]),
+            models.Index(fields=["employee", "status", "start_date", "end_date"], name="leave_emp_status_range_idx"),
         ]
 
     def clean(self):

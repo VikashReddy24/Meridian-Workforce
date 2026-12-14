@@ -23,7 +23,7 @@ class Holiday(TimestampedModel):
     class Meta:
         ordering = ["date"]
         indexes = [
-            models.Index(fields=["is_annual", "date"]),
+            models.Index(fields=["is_annual", "date"], name="core_hol_annual_date_idx"),
         ]
 
     @classmethod
@@ -76,7 +76,7 @@ class AuditLog(models.Model):
     class Meta:
         ordering = ["-created_at"]
         indexes = [
-            models.Index(fields=["target_model", "created_at"]),
+            models.Index(fields=["target_model", "created_at"], name="core_audit_model_dt_idx"),
         ]
 
     def __str__(self) -> str:

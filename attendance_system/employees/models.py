@@ -98,8 +98,8 @@ class Employee(TimestampedModel):
     class Meta:
         ordering = ["employee_id"]
         indexes = [
-            models.Index(fields=["department", "employment_status"]),
-            models.Index(fields=["last_name", "first_name"]),
+            models.Index(fields=["department", "employment_status"], name="emp_dept_status_idx"),
+            models.Index(fields=["last_name", "first_name"], name="emp_name_idx"),
         ]
 
     @property
